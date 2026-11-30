@@ -495,7 +495,9 @@
   padding: 12px 16px;
 }
 @media (max-width: 820px) {
-  .area-shell {
+  .area-shell,
+  .startup-home,
+  .investor-home {
     display: block;
     padding-bottom: 88px;
   }
@@ -504,18 +506,28 @@
     padding: 0 16px;
     grid-template-columns: 120px 1fr;
   }
-  .area-shell__sidebar {
+  .area-shell__sidebar,
+  .startup-sidebar,
+  .startup-shell__sidebar,
+  .investor-sidebar {
     min-height: 72px;
     height: 72px;
     padding: 6px;
   }
-  .area-shell__sidebar nav {
+  .area-shell__sidebar nav,
+  .startup-sidebar nav,
+  .startup-shell__sidebar nav,
+  .investor-sidebar nav {
     overflow-x: auto;
     justify-content: flex-start;
     height: 58px;
     gap: 4px;
   }
-  .area-shell__sidebar nav a {
+  .area-shell__sidebar nav a,
+  .startup-sidebar nav a,
+  .startup-shell__sidebar nav a,
+  .investor-sidebar nav a,
+  .investor-sidebar nav button {
     flex-shrink: 0;
     min-width: 64px;
     min-height: 54px;
@@ -523,9 +535,13 @@
     gap: 4px;
     padding: 5px 8px;
   }
-  .area-shell__sidebar nav span {
+  .area-shell__sidebar nav span,
+  .startup-home .startup-sidebar nav span,
+  .startup-shell .startup-shell__sidebar nav span,
+  .investor-home .investor-sidebar nav span {
     display: block;
     font-size: 10px;
+    white-space: nowrap;
   }
   .area-shell__page {
     padding: 24px 16px 36px;
@@ -1404,15 +1420,15 @@
 @media (max-width: 820px) {
   .startup-shell__sidebar,
   .startup-sidebar {
-    min-height: 64px;
-    height: 64px;
+    min-height: 72px;
+    height: 72px;
     padding: 6px;
   }
   .startup-shell__sidebar nav,
   .startup-sidebar nav {
     overflow-x: auto;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 4px;
   }
   .startup-shell__sidebar nav a,
   .startup-sidebar nav a {

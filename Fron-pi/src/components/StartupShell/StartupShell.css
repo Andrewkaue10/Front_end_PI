@@ -402,7 +402,6 @@
     justify-content: center;
     padding: 4px;
   }
-  .startup-shell__sidebar nav span,
   .startup-shell__account {
     display: none;
   }

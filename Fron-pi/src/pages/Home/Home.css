@@ -256,6 +256,13 @@
 }
 
 @media (max-width: 560px) {
+  .home__hero-actions {
+    flex-wrap: wrap;
+  }
+  .home__btn {
+    flex: 1 1 140px;
+    width: auto;
+  }
   .home__steps {
     grid-template-columns: 1fr;
     gap: 14px;

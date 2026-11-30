@@ -18,9 +18,19 @@ function Navbar() {
   ];
 
   return (
-    <header className="navbar">
+    <header
+      className="navbar"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setMenuOpen(false);
+      }}
+    >
       <div className="navbar__container">
-        <Link to="/" className="navbar__logo" aria-label="NexHub">
+        <Link
+          to="/"
+          className="navbar__logo"
+          aria-label="NexHub"
+          onClick={() => setMenuOpen(false)}
+        >
           <svg
             className="navbar__logo-icon"
             viewBox="0 0 32 32"
@@ -32,17 +42,23 @@ function Navbar() {
         </Link>
 
         <button
+          type="button"
           className="navbar__toggle"
           onClick={() => setMenuOpen((open) => !open)}
           aria-expanded={menuOpen}
-          aria-label="Abrir menu"
+          aria-controls="navbar-menu"
+          aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
         >
           <span />
           <span />
           <span />
         </button>
 
-        <nav className={`navbar__nav ${menuOpen ? "navbar__nav--open" : ""}`}>
+        <nav
+          id="navbar-menu"
+          className={`navbar__nav ${menuOpen ? "navbar__nav--open" : ""}`}
+          aria-label="Navegação principal"
+        >
           <ul className="navbar__links">
             {links.map((link) => (
               <li key={link.href}>
