@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
 import { api } from "../../lib/api";
@@ -31,6 +31,7 @@ export default function SharedMessages() {
   const [connections, setConnections] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState([]);
+  const historyRef = useRef(null);
   const [meetings, setMeetings] = useState([]);
   const [detail, setDetail] = useState(null);
   const [text, setText] = useState("");
@@ -98,6 +99,11 @@ export default function SharedMessages() {
       alive = false;
     };
   }, [selectedId]);
+
+  useEffect(() => {
+    if (historyRef.current)
+      historyRef.current.scrollTop = historyRef.current.scrollHeight;
+  }, [messages]);
 
   async function loadDetail(connection) {
     try {
@@ -199,29 +205,37 @@ export default function SharedMessages() {
                 className="shared-messages__conversations area-card"
                 aria-label="Conversas"
               >
-                <h2>Conversas</h2>
-                {connections.map((connection) => {
-                  const partner =
-                    me.role === "STARTUP"
-                      ? connection.investor
-                      : connection.startup;
-                  return (
-                    <button
-                      key={connection.id}
-                      className={selectedId === connection.id ? "active" : ""}
-                      onClick={() => setSelectedId(connection.id)}
-                    >
-                      <span>{initials(partner?.name)}</span>
-                      <div>
-                        <strong>{partner?.name || "Contato"}</strong>
-                        <small>
-                          {statusLabel(connection.status)} ·{" "}
-                          {purposeLabel(connection.purpose)}
-                        </small>
-                      </div>
-                    </button>
-                  );
-                })}
+                <div className="shared-messages__conversations-heading">
+                  <h2>Conversas</h2>
+                  <span aria-label={`${connections.length} conversas`}>
+                    {connections.length}
+                  </span>
+                </div>
+                <div className="shared-messages__conversation-list">
+                  {connections.map((connection) => {
+                    const partner =
+                      me.role === "STARTUP"
+                        ? connection.investor
+                        : connection.startup;
+                    return (
+                      <button
+                        key={connection.id}
+                        className={selectedId === connection.id ? "active" : ""}
+                        aria-pressed={selectedId === connection.id}
+                        onClick={() => setSelectedId(connection.id)}
+                      >
+                        <span>{initials(partner?.name)}</span>
+                        <div>
+                          <strong>{partner?.name || "Contato"}</strong>
+                          <small>
+                            {statusLabel(connection.status)} ·{" "}
+                            {purposeLabel(connection.purpose)}
+                          </small>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </section>
 
               <section
@@ -328,7 +342,10 @@ export default function SharedMessages() {
                         ))}
                       </div>
                     )}
-                    <div className="shared-messages__history">
+                    <div
+                      className="shared-messages__history"
+                      ref={historyRef}
+                    >
                       {messages.length === 0 ? (
                         <p className="area-state">
                           Nenhuma mensagem nesta conversa.

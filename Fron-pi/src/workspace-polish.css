@@ -831,6 +831,8 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@media (min-width: 821px) and (max-width: 1250px) {
   .shared-messages__layout {
     grid-template-columns: 200px minmax(0, 1fr);
   }
@@ -851,17 +853,6 @@
     align-items: flex-start;
     gap: 14px;
     flex-wrap: wrap;
-  }
-  .shared-messages__layout {
-    display: flex;
-    flex-direction: column;
-  }
-  .shared-messages__history article {
-    max-width: 90%;
-  }
-  .shared-messages__conversations {
-    max-height: 180px;
-    overflow: auto;
   }
 }
 
@@ -1436,5 +1427,16 @@
   }
   .startup-shell .startup-page {
     padding-bottom: 96px;
+  }
+  .shared-messages__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .area-shell__header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area-shell__top {
+    display: none;
   }
 }
