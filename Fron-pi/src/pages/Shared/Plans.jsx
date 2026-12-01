@@ -54,6 +54,7 @@ async function loadSubscription(checkoutSuccess, checkoutSessionId) {
   const data = await api("/billing/subscription");
   return {
     subscription: data.subscription || null,
+    isPro: data.isPro === true,
     confirmationError,
   };
 }
@@ -65,6 +66,7 @@ export default function Plans() {
 function PlansContent() {
   const [searchParams] = useSearchParams();
   const [subscription, setSubscription] = useState(null);
+  const [isPro, setIsPro] = useState(false);
   const [loading, setLoading] = useState(true);
   const [checkoutStarting, setCheckoutStarting] = useState(false);
   const [error, setError] = useState("");
@@ -79,7 +81,7 @@ function PlansContent() {
 
   useEffect(() => {
     let alive = true;
-    async function loadSubscription() {
+    async function refreshSubscription() {
       try {
         const result = await loadSubscription(
           checkoutSuccess,
@@ -87,6 +89,7 @@ function PlansContent() {
         );
         if (!alive) return;
         setSubscription(result.subscription);
+        setIsPro(result.isPro);
         const active = ["active", "trialing"].includes(
           result.subscription?.status?.toLowerCase(),
         );
@@ -106,7 +109,7 @@ function PlansContent() {
         if (alive) setLoading(false);
       }
     }
-    loadSubscription();
+    refreshSubscription();
     return () => {
       alive = false;
     };
@@ -137,6 +140,7 @@ function PlansContent() {
         checkoutSessionId,
       );
       setSubscription(result.subscription);
+      setIsPro(result.isPro);
       const active = ["active", "trialing"].includes(
         result.subscription?.status?.toLowerCase(),
       );
@@ -170,11 +174,20 @@ function PlansContent() {
           <p className="plans-page__current" role="status">
             Assinatura:{" "}
             <strong>
-              {subscriptionStatusLabels[status] || subscription.status}
+              {isPro
+                ? "Plano Pro ativo"
+                : subscriptionStatusLabels[status] || subscription.status}
             </strong>
           </p>
         )}
       </header>
+
+      {!loading && subscriptionActive && !isPro && !error && (
+        <div className="area-alert plans-page__alert" role="status">
+          Sua assinatura consta como ativa, mas não foi reconhecida como plano
+          Pro. Atualize a página; se continuar, fale com o suporte.
+        </div>
+      )}
 
       {notice && (
         <div className="area-notice plans-page__alert" role="status">
@@ -264,11 +277,11 @@ function PlansContent() {
             >
               {checkoutStarting
                 ? "Abrindo Checkout…"
-                : checkoutBlocked
-                  ? subscriptionActive
-                    ? "Plano Pro ativo"
-                    : "Assinatura em andamento"
-                  : "Assinar plano Pro"}
+                : isPro
+                  ? "Plano Pro ativo"
+                  : checkoutBlocked
+                    ? "Assinatura em andamento"
+                    : "Assinar plano Pro"}
             </button>
             <small>Pagamento processado com segurança pelo Stripe.</small>
           </div>
