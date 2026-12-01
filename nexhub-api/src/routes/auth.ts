@@ -6,6 +6,7 @@ import { resetMailConfig, sendPasswordReset } from "../lib/mail";
 import { rateLimit } from "express-rate-limit";
 import { db } from "../lib/db";
 import { HttpError } from "../lib/errors";
+import { hasProAccess } from "../lib/entitlements";
 import { issueToken, authenticateJWT } from "../lib/security";
 import { registerSchema, email, password } from "../domain/validation";
 import { fundingRanges, ticketRanges, TERMS_VERSION } from "../domain/catalog";
@@ -131,13 +132,18 @@ authRoutes.post("/login", async (req, res) => {
 authRoutes.get("/me", authenticateJWT, async (req, res) => {
   const user = await db.user.findUniqueOrThrow({
     where: { id: req.user!.userId },
-    include: { startup: true, investor: true },
+    include: {
+      startup: true,
+      investor: true,
+      subscription: { select: { planCode: true, status: true } },
+    },
   });
   res.json({
     ...publicUser(user),
     avatarData: user.avatarData,
     startup: user.startup,
     investor: user.investor,
+    isPro: hasProAccess(user.subscription, process.env.STRIPE_PRICE_ID?.trim()),
   });
 });
 authRoutes.post("/logout", authenticateJWT, async (req, res) => {

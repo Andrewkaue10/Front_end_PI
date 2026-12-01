@@ -2,6 +2,7 @@ import { profileStatus } from "../../lib/profile";
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../lib/api";
+import ProBadge from "../../components/ProBadge";
 import "../MissingScreens.css";
 
 const emptyMetric = { name: "", value: "", unit: "", period: "" };
@@ -244,7 +245,10 @@ export default function StartupProfile() {
               <h2>Equipe</h2>
               <div className="metric-row">
                 <div>
-                  <strong>{startup.ownerName || me.name}</strong>
+                  <strong>
+                    {startup.ownerName || me.name}
+                    <ProBadge isPro={me.isPro} />
+                  </strong>
                   <small>Responsável pela conta</small>
                 </div>
               </div>

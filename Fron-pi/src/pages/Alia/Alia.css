@@ -269,6 +269,53 @@
   border-radius: 12px;
   margin-bottom: 20px;
 }
+.alia-locked-card {
+  max-width: 700px;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin: 70px auto;
+  border: 1px solid #dfe7f4;
+  border-radius: 22px;
+  background: #fff;
+  padding: 44px 32px;
+  text-align: center;
+  box-shadow: 0 12px 36px #1935520a;
+}
+.alia-locked-card__icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: #edf2ff;
+  color: #315bea;
+}
+.alia-locked-card .alia-eyebrow {
+  justify-content: center;
+}
+.alia-locked-card h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+}
+.alia-locked-card p {
+  max-width: 500px;
+  margin: 0;
+  color: #536985;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.alia-locked-card .alia-primary {
+  display: inline-flex;
+  text-decoration: none;
+}
+.alia-locked-card small {
+  color: #687a94;
+  font-size: 12px;
+}
+.alia-alert .alia-primary {
+  width: max-content;
+}
 @media (max-width: 1000px) {
   .alia-layout {
     grid-template-columns: 1fr;
@@ -293,6 +340,10 @@
   .alia-card,
   .alia-hero {
     padding: 20px;
+  }
+  .alia-locked-card {
+    margin: 36px auto;
+    padding: 28px 20px;
   }
   .alia-topics button {
     flex: 1 1 40%;

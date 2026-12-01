@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import ProBadge from "./ProBadge";
 import { Heart, MessageCircle, Repeat2, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import "./SocialFeed.css";
@@ -176,7 +177,10 @@ function PostCard({ post, reload }) {
           <span className="social-avatar">
             {post.authorName?.slice(0, 2).toUpperCase()}
           </span>
-          <strong>{post.authorName}</strong>
+          <strong>
+            {post.authorName}
+            <ProBadge isPro={post.authorIsPro} />
+          </strong>
         </Link>
         <time dateTime={post.createdAt}>
           {new Date(post.createdAt).toLocaleString("pt-BR")}

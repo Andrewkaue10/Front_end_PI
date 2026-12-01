@@ -1,4 +1,5 @@
 import SocialFeed from "../../components/SocialFeed";
+import ProBadge from "../../components/ProBadge";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -268,7 +269,10 @@ export default function StartupHome() {
           </Link>
           <div>
             <Link to="/perfil">
-              <strong>{startup?.name || me.name}</strong>
+              <strong>
+                {startup?.name || me.name}
+                <ProBadge isPro={me.isPro} />
+              </strong>
             </Link>
             <small>Startup</small>
           </div>
@@ -378,7 +382,10 @@ export default function StartupHome() {
                       {initials(item.name)}
                     </span>
                     <div>
-                      <h3>{item.name}</h3>
+                      <h3>
+                        {item.name}
+                        <ProBadge isPro={item.isPro} />
+                      </h3>
                       <p>{item.company || item.type || "Tipo não informado"}</p>
                     </div>
                     {item.match != null && <strong>{item.match}% match</strong>}
@@ -465,7 +472,10 @@ export default function StartupHome() {
                   <span className="professional-avatar">
                     {initials(item.name)}
                   </span>
-                  <h3>{item.name}</h3>
+                  <h3>
+                    {item.name}
+                    <ProBadge isPro={item.isPro} />
+                  </h3>
                   <p>{item.bio || "Descrição não informada"}</p>
                   <dl className="professional-details">
                     <div>
@@ -604,7 +614,10 @@ export default function StartupHome() {
                     {initials(item.name)}
                   </span>
                   <span>
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.name}
+                      <ProBadge isPro={item.isPro} />
+                    </strong>
                     <small>
                       {item.company || item.type || "Perfil profissional"}
                     </small>

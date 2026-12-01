@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "../lib/db";
 import { professional } from "../lib/security";
 import { HttpError } from "../lib/errors";
+import { hasProAccess } from "../lib/entitlements";
 import { calculateMatch } from "../domain/matchmaking";
 import { paging, profileEdit, uuid } from "../domain/validation";
 import { fundingRanges, ticketRanges } from "../domain/catalog";
@@ -57,6 +58,7 @@ export function startupCard(
     website: s.website,
     status: s.status,
     isDemo: s.owner?.isDemo || false,
+    isPro: hasProAccess(s.owner?.subscription || null, process.env.STRIPE_PRICE_ID?.trim()),
   };
 }
 const investorCard = (i: any, match: any = null) => ({
@@ -77,6 +79,7 @@ const investorCard = (i: any, match: any = null) => ({
   match: match?.score ?? null,
   matchDetails: match,
   isDemo: i.owner.isDemo,
+  isPro: hasProAccess(i.owner.subscription || null, process.env.STRIPE_PRICE_ID?.trim()),
 });
 
 profiles.get("/startups", async (req, res) => {
@@ -154,7 +157,12 @@ profiles.get("/startups", async (req, res) => {
     db.startup.findMany({
       where,
       include: {
-        owner: { select: { isDemo: true } },
+        owner: {
+          select: {
+            isDemo: true,
+            subscription: { select: { planCode: true, status: true } },
+          },
+        },
         favorites: { where: { userId: req.user!.userId } },
         connections: investor ? { where: { investorId: investor.id } } : false,
       },
@@ -229,7 +237,15 @@ profiles.get("/investors", async (req, res) => {
   const [rows, total] = await db.$transaction([
     db.investor.findMany({
       where,
-      include: { owner: { select: { role: true, isDemo: true } } },
+      include: {
+        owner: {
+          select: {
+            role: true,
+            isDemo: true,
+            subscription: { select: { planCode: true, status: true } },
+          },
+        },
+      },
       skip: (page - 1) * limit,
       take: limit,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -297,7 +313,15 @@ profiles.get("/recommendations", async (req, res) => {
           },
         },
       },
-      include: { owner: { select: { role: true, isDemo: true } } },
+      include: {
+        owner: {
+          select: {
+            role: true,
+            isDemo: true,
+            subscription: { select: { planCode: true, status: true } },
+          },
+        },
+      },
     });
     items = rows.map((i) =>
       investorCard(
@@ -350,7 +374,12 @@ profiles.get("/recommendations", async (req, res) => {
         },
       },
       include: {
-        owner: { select: { isDemo: true } },
+        owner: {
+          select: {
+            isDemo: true,
+            subscription: { select: { planCode: true, status: true } },
+          },
+        },
         favorites: { where: { userId: own.id } },
       },
     });
@@ -378,7 +407,13 @@ profiles.get("/startups/:id", async (req, res) => {
   const s = await db.startup.findUnique({
     where: { id },
     include: {
-      owner: { select: { active: true, isDemo: true } },
+      owner: {
+        select: {
+          active: true,
+          isDemo: true,
+          subscription: { select: { planCode: true, status: true } },
+        },
+      },
       connections: {
         where: { investor: { ownerId: req.user!.userId }, status: "ACCEPTED" },
       },
@@ -410,7 +445,16 @@ profiles.get("/startups/:id", async (req, res) => {
 profiles.get("/investors/:id", async (req, res) => {
   const i = await db.investor.findUnique({
     where: { id: uuid.parse(req.params.id) },
-    include: { owner: { select: { role: true, active: true, isDemo: true } } },
+    include: {
+      owner: {
+        select: {
+          role: true,
+          active: true,
+          isDemo: true,
+          subscription: { select: { planCode: true, status: true } },
+        },
+      },
+    },
   });
   if (
     !i ||

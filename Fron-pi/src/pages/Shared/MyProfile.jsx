@@ -2,6 +2,7 @@ import ProfilePhoto from "../../components/ProfilePhoto";
 import { Link } from "react-router-dom";
 import { MapPin, ArrowUpRight, UserRound, CheckCircle2 } from "lucide-react";
 import AreaShell from "../../components/AreaShell/AreaShell";
+import ProBadge from "../../components/ProBadge";
 import { roleLabel, profileStatus } from "../../lib/profile";
 import "./SharedPages.css";
 export default function MyProfile() {
@@ -28,7 +29,10 @@ export default function MyProfile() {
                 </span>
                 <div>
                   <span className="profile-badge">{roleLabel(me.role)}</span>
-                  <h2>{p.name || me.name}</h2>
+                  <h2>
+                    {p.name || me.name}
+                    <ProBadge isPro={me.isPro} />
+                  </h2>
                   <p>
                     <MapPin size={15} />{" "}
                     {[p.city, p.state].filter(Boolean).join(" · ") ||

@@ -2,6 +2,7 @@ import SocialFeed from "../../components/SocialFeed";
 import { Fragment } from "react";
 import AreaShell from "../../components/AreaShell/AreaShell";
 import AdminPanel from "../Admin/AdminPanel";
+import ProBadge from "../../components/ProBadge";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, token } from "../../lib/api";
@@ -177,7 +178,10 @@ export default function Workspace() {
         {!me && <p>Carregando…</p>}
         {detail && detail.id === id && (
           <section className="nx-public-profile">
-            <h2>{detail.name}</h2>
+            <h2>
+              {detail.name}
+              <ProBadge isPro={detail.isPro} />
+            </h2>
             {detail.isDemo && <p>Perfil fictício de demonstração.</p>}
             <p>{detail.description || detail.bio}</p>
             <p>

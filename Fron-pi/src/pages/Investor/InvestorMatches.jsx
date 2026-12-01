@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
+import ProBadge from "../../components/ProBadge";
 import { api } from "../../lib/api";
 import { blocksConnectionRequest } from "../../lib/connections";
 import "../MissingScreens.css";
@@ -312,7 +313,10 @@ function InvestorMatchesContent({ me }) {
                       {startup.initials || initials(startup.name)}
                     </span>
                     <div>
-                      <h2>{startup.name}</h2>
+                      <h2>
+                        {startup.name}
+                        <ProBadge isPro={startup.isPro} />
+                      </h2>
                       <p>
                         {startup.category ||
                           startup.sectors?.join(", ") ||

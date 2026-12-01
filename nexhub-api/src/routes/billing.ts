@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../lib/db";
 import { HttpError } from "../lib/errors";
+import { hasProAccess } from "../lib/entitlements";
 import { syncStripeSubscription } from "../lib/stripe-subscriptions";
 import {
   getStripeCheckoutReturnUrls,
@@ -38,7 +39,10 @@ billing.get("/subscription", async (req, res) => {
       cancelAtPeriodEnd: true,
     },
   });
-  res.json({ subscription });
+  res.json({
+    subscription,
+    isPro: hasProAccess(subscription, process.env.STRIPE_PRICE_ID?.trim()),
+  });
 });
 
 billing.post("/checkout", async (req, res) => {

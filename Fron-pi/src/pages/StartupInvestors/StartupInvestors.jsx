@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "../../lib/api";
 import { blocksConnectionRequest } from "../../lib/connections";
+import ProBadge from "../../components/ProBadge";
 
 function initials(name) {
   return (name || "—")
@@ -149,7 +150,10 @@ export default function StartupInvestors() {
             <div className="startup-profile-card__head">
               <span className="startup-avatar">{initials(detail.name)}</span>
               <div>
-                <h2>{detail.name}</h2>
+                <h2>
+                  {detail.name}
+                  <ProBadge isPro={detail.isPro} />
+                </h2>
                 <p className="startup-profile-card__meta">
                   {detail.company || detail.type || "Perfil profissional"}
                 </p>
@@ -228,7 +232,10 @@ export default function StartupInvestors() {
                       {initials(profile.name)}
                     </span>
                     <div>
-                      <h2>{profile.name}</h2>
+                      <h2>
+                        {profile.name}
+                        <ProBadge isPro={profile.isPro} />
+                      </h2>
                       <p className="startup-profile-card__meta">
                         {profile.company ||
                           profile.type ||

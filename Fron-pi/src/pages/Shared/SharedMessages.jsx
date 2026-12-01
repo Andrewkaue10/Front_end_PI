@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
+import ProBadge from "../../components/ProBadge";
 import { api } from "../../lib/api";
 import "./SharedPages.css";
 
@@ -420,7 +421,10 @@ export default function SharedMessages() {
                 <h2>Contexto do contato</h2>
                 {detail ? (
                   <>
-                    <strong>{detail.name}</strong>
+                    <strong>
+                      {detail.name}
+                      <ProBadge isPro={detail.isPro} />
+                    </strong>
                     {detail.bio && <p>{detail.bio}</p>}
                     {detail.description && <p>{detail.description}</p>}
                     {detail.sectors && (

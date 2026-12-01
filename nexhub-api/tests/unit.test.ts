@@ -8,6 +8,7 @@ import {
   buildStripeCheckoutParams,
   getConfirmedCheckoutSubscriptionId,
 } from "../src/lib/stripe-checkout";
+import { hasProAccess } from "../src/lib/entitlements";
 import { createStripeWebhookRouter } from "../src/routes/stripe-webhook";
 import {
   registerSchema,
@@ -339,4 +340,24 @@ test("Checkout concluído sincroniza somente assinatura paga da própria conta",
       ),
     /pagamento ainda está sendo processado/i,
   );
+});
+test("Acesso à A.L.I.A exige assinatura Pro ativa", () => {
+  const priceId = "price_test_monthly";
+  assert.equal(
+    hasProAccess({ planCode: priceId, status: "active" }, priceId),
+    true,
+  );
+  assert.equal(
+    hasProAccess({ planCode: priceId, status: "trialing" }, priceId),
+    true,
+  );
+  assert.equal(
+    hasProAccess({ planCode: priceId, status: "canceled" }, priceId),
+    false,
+  );
+  assert.equal(
+    hasProAccess({ planCode: "free", status: "active" }, priceId),
+    false,
+  );
+  assert.equal(hasProAccess(null, priceId), false);
 });

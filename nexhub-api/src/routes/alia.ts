@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { db } from "../lib/db";
 import { HttpError } from "../lib/errors";
+import { hasProAccess } from "../lib/entitlements";
 import {
   VERSION,
   topics,
@@ -12,6 +13,20 @@ import {
 } from "../ai/core";
 export const alia = Router();
 const limit = 5;
+alia.use(async (req, _res, next) => {
+  const subscription = await db.subscription.findUnique({
+    where: { userId: req.user!.userId },
+    select: { planCode: true, status: true },
+  });
+  if (!hasProAccess(subscription, process.env.STRIPE_PRICE_ID?.trim())) {
+    throw new HttpError(
+      403,
+      "A A.L.I.A é exclusiva do plano Pro. Assine para continuar.",
+    );
+  }
+  next();
+});
+
 function globalLimit() {
   const n = Number(process.env.ALIA_GLOBAL_DAILY_LIMIT || 50);
   return Number.isInteger(n) && n >= 1 && n <= 500 ? n : 50;

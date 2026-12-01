@@ -6,7 +6,10 @@ import {
   History,
   BookOpen,
   CheckCircle2,
+  Crown,
+  LockKeyhole,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
 import { api } from "../../lib/api";
 import "./Alia.css";
@@ -404,6 +407,83 @@ function Content({ me }) {
     </div>
   );
 }
+
+function AliaAccess({ me }) {
+  const [isPro, setIsPro] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    api("/billing/subscription")
+      .then((data) => alive && setIsPro(Boolean(data.isPro)))
+      .catch((e) => alive && setError(e.message))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [me.id]);
+
+  async function retry() {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await api("/billing/subscription");
+      setIsPro(Boolean(data.isPro));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <section className="alia-page">
+        <p role="status">Verificando seu plano…</p>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="alia-page">
+        <div className="alia-alert" role="alert">
+          <p>{error}</p>
+          <button className="alia-primary" type="button" onClick={retry}>
+            Tentar novamente
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!isPro) {
+    return (
+      <section className="alia-page">
+        <div className="alia-locked-card">
+          <span className="alia-locked-card__icon">
+            <LockKeyhole size={25} />
+          </span>
+          <span className="alia-eyebrow">RECURSO EXCLUSIVO DO PLANO PRO</span>
+          <h1>A A.L.I.A é sua parceira de crescimento</h1>
+          <p>
+            Assine o Pro para usar a inteligência artificial da NexHub e
+            transformar suas ideias em próximos passos.
+          </p>
+          <Link className="alia-primary" to="/planos">
+            <Crown size={17} />
+            Conhecer o Plano Pro
+          </Link>
+          <small>R$ 29,90 por mês</small>
+        </div>
+      </section>
+    );
+  }
+
+  return <Content me={me} />;
+}
+
 export default function Alia() {
-  return <AreaShell>{(me) => <Content me={me} />}</AreaShell>;
+  return <AreaShell>{(me) => <AliaAccess key={me.id} me={me} />}</AreaShell>;
 }

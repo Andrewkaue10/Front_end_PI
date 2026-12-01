@@ -13,6 +13,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { api, clearSession, token } from "../../lib/api";
+import ProBadge from "../ProBadge";
 import "./StartupShell.css";
 
 export default function StartupShell() {
@@ -172,7 +173,10 @@ export default function StartupShell() {
           </Link>
           <div>
             <Link className="account-name" to="/perfil">
-              <strong>{me?.startup?.name || me?.name || "Carregando perfil"}</strong>
+              <strong>
+                {me?.startup?.name || me?.name || "Carregando perfil"}
+                <ProBadge isPro={me?.isPro} />
+              </strong>
             </Link>
             <small>Startup</small>
           </div>

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { db } from "../lib/db";
 import { HttpError } from "../lib/errors";
+import { hasProAccess } from "../lib/entitlements";
 import { paging, uuid } from "../domain/validation";
 
 export const publications = Router();
@@ -60,7 +61,13 @@ const postInclude = (userId: string) => ({
       id: true,
       name: true,
       ownerId: true,
-      owner: { select: { active: true, isDemo: true } },
+      owner: {
+        select: {
+          active: true,
+          isDemo: true,
+          subscription: { select: { planCode: true, status: true } },
+        },
+      },
     },
   },
   tags: { select: { tag: true }, orderBy: { tag: "asc" as const } },
@@ -88,6 +95,10 @@ function postResponse(post: any, userId: string) {
     reposted: post.reposts.length > 0,
     owner: post.author.ownerId === userId,
     isDemo: post.author.owner.isDemo,
+    authorIsPro: hasProAccess(
+      post.author.owner.subscription || null,
+      process.env.STRIPE_PRICE_ID?.trim(),
+    ),
   };
 }
 

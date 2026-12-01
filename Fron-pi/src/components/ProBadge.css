@@ -1,0 +1,10 @@
+.pro-member-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  color: #1877f2;
+  vertical-align: middle;
+}
+.pro-member-badge svg {
+  flex: 0 0 auto;
+}

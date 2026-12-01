@@ -113,13 +113,15 @@ pagamento é criada pela rota de Checkout abaixo.
 
 Com `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` e `APP_URL` configurados, a rota
 autenticada `POST /api/billing/checkout` cria uma sessão recorrente para o usuário
-atual; o frontend a disponibiliza em **Configurações → Conta → Assinatura**.
+atual; o frontend a disponibiliza na página **Planos**.
 `GET /api/billing/subscription` retorna o status sincronizado pelo webhook.
 Após o Checkout, o retorno para Planos também confirma a sessão diretamente no
 Stripe por `POST /api/billing/checkout/confirm`; o backend valida o pagamento e
 seu vínculo com a conta antes de sincronizar a assinatura. O Checkout usa somente
 o preço configurado no backend e grava o UUID do usuário nos metadados da sessão
-e da assinatura.
+e da assinatura. O acesso a `/api/alia/*` exige uma assinatura ativa ou em teste
+do preço Pro configurado. Perfis e publicações expõem apenas o indicador `isPro`;
+ele identifica a assinatura Pro, não uma verificação independente de identidade.
 
 ## Guia da equipe
 

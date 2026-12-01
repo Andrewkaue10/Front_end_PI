@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
+import ProBadge from "../../components/ProBadge";
 import { api } from "../../lib/api";
 import "../Shared/SharedPages.css";
 
@@ -123,7 +124,10 @@ export default function InvestorFavorites() {
                         {item.initials || initials(item.name)}
                       </span>
                       <div>
-                        <h2>{item.name}</h2>
+                        <h2>
+                          {item.name}
+                          <ProBadge isPro={item.isPro} />
+                        </h2>
                         <p>
                           {item.category ||
                             item.sectors?.join(", ") ||

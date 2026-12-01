@@ -1,4 +1,5 @@
 import SocialFeed from "../../components/SocialFeed";
+import ProBadge from "../../components/ProBadge";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -185,7 +186,10 @@ export default function Feed() {
             )}
             {items.map((item) => (
               <article className="nx-card" key={item.id}>
-                <h2>{item.name}</h2>
+                <h2>
+                  {item.name}
+                  <ProBadge isPro={item.isPro} />
+                </h2>
                 <p>{item.bio || "Descrição não informada"}</p>
                 <Link to={`/painel?kind=investors&id=${item.id}`}>
                   Ver perfil e conectar
@@ -301,7 +305,10 @@ export default function Feed() {
           </Link>
           <div>
             <Link className="account-name" to="/perfil">
-              <strong>{me?.name || "Usuário"}</strong>
+              <strong>
+                {me?.name || "Usuário"}
+                <ProBadge isPro={me?.isPro} />
+              </strong>
             </Link>
             <small>{roleLabel(me?.role)}</small>
           </div>
@@ -375,7 +382,10 @@ export default function Feed() {
                       {item.initials || initials(item.name)}
                     </span>
                     <div>
-                      <h3>{item.name}</h3>
+                      <h3>
+                        {item.name}
+                        <ProBadge isPro={item.isPro} />
+                      </h3>
                       <p>
                         {item.category ||
                           (item.sectors || []).join(", ") ||
@@ -470,7 +480,10 @@ export default function Feed() {
                     {item.initials || initials(item.name)}
                   </span>
                   <span className="recommended-name">
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.name}
+                      <ProBadge isPro={item.isPro} />
+                    </strong>
                     <small>
                       {item.category ||
                         (item.sectors || []).join(", ") ||
@@ -593,7 +606,10 @@ export default function Feed() {
                     {item.initials || initials(item.name)}
                   </span>
                   <span>
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.name}
+                      <ProBadge isPro={item.isPro} />
+                    </strong>
                     <small>
                       {item.category ||
                         (item.sectors || []).join(", ") ||

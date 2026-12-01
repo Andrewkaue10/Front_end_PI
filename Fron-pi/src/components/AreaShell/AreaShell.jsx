@@ -17,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { api, clearSession, token } from "../../lib/api";
+import ProBadge from "../ProBadge";
 import "./AreaShell.css";
 
 export default function AreaShell({ children }) {
@@ -275,6 +276,7 @@ export default function AreaShell({ children }) {
             <Link className="account-name" to="/perfil">
               <strong>
                 {me?.startup?.name || me?.investor?.name || me?.name || "Carregando perfil"}
+                <ProBadge isPro={me?.isPro} />
               </strong>
             </Link>
             <small>{me ? roleLabel(me.role) : "Carregando"}</small>
