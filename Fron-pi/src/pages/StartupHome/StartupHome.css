@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: 220px minmax(520px, 1fr) 300px;
   grid-template-rows: 58px minmax(0, 1fr);
-  overflow-x: hidden;
+  overflow-x: visible;
   background: #f7f9fc;
   color: var(--startup-ink);
   font-family: var(--font-base);
@@ -83,10 +83,10 @@
 .startup-sidebar {
   grid-column: 1;
   grid-row: 2;
-  position: fixed;
-  left: 0;
+  position: sticky;
   top: 58px;
-  bottom: 0;
+  align-self: start;
+  z-index: 19;
   width: 220px;
   height: calc(100vh - 58px);
   min-height: calc(100vh - 58px);
