@@ -108,6 +108,10 @@
 .area-shell__sidebar {
   grid-column: 1;
   grid-row: 2;
+  position: sticky;
+  top: 58px;
+  align-self: start;
+  height: calc(100vh - 58px);
   min-height: calc(100vh - 58px);
   display: flex;
   flex-direction: column;
