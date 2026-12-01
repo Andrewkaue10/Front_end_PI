@@ -55,11 +55,11 @@ export function getStripeCheckoutReturnUrls() {
     throw new HttpError(503, "APP_URL precisa usar HTTPS.");
   }
 
-  const success = new URL("/configuracoes", frontend.origin);
-  success.searchParams.set("tab", "account");
-  success.searchParams.set("checkout", "success");
-  const cancel = new URL("/configuracoes", frontend.origin);
-  cancel.searchParams.set("tab", "account");
+  const success = new URL("/planos?checkout=success", frontend.origin);
+  const cancel = new URL("/planos", frontend.origin);
   cancel.searchParams.set("checkout", "cancel");
-  return { successUrl: success.toString(), cancelUrl: cancel.toString() };
+  return {
+    successUrl: `${success.toString()}&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: cancel.toString(),
+  };
 }

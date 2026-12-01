@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Crown, Sparkles } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
 import { api } from "../../lib/api";
 import "./Plans.css";
@@ -37,49 +38,79 @@ const proBenefits = [
   "Selo de verificação de confiabilidade no site",
 ];
 
+async function loadSubscription(checkoutSuccess, checkoutSessionId) {
+  let confirmationError = "";
+  if (checkoutSuccess && checkoutSessionId) {
+    try {
+      await api("/billing/checkout/confirm", {
+        method: "POST",
+        body: { sessionId: checkoutSessionId },
+      });
+    } catch (e) {
+      confirmationError = e.message;
+    }
+  }
+
+  const data = await api("/billing/subscription");
+  return {
+    subscription: data.subscription || null,
+    confirmationError,
+  };
+}
+
 export default function Plans() {
   return <AreaShell>{(me) => <PlansContent key={me.id} />}</AreaShell>;
 }
 
 function PlansContent() {
+  const [searchParams] = useSearchParams();
   const [subscription, setSubscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [checkoutStarting, setCheckoutStarting] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const checkoutSessionId = searchParams.get("session_id");
+  const checkoutSuccess = searchParams.get("checkout") === "success";
+  const checkoutCanceled = searchParams.get("checkout") === "cancel";
 
   const status = subscription?.status?.toLowerCase() || "";
   const checkoutBlocked = checkoutBlockedStatuses.has(status);
   const subscriptionActive = ["active", "trialing"].includes(status);
 
-  async function refreshSubscription() {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await api("/billing/subscription");
-      setSubscription(data.subscription || null);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
     let alive = true;
-    api("/billing/subscription")
-      .then((data) => {
-        if (alive) setSubscription(data.subscription || null);
-      })
-      .catch((e) => {
+    async function loadSubscription() {
+      try {
+        const result = await loadSubscription(
+          checkoutSuccess,
+          checkoutSessionId,
+        );
+        if (!alive) return;
+        setSubscription(result.subscription);
+        const active = ["active", "trialing"].includes(
+          result.subscription?.status?.toLowerCase(),
+        );
+        if (checkoutSuccess && active) {
+          setNotice("Plano Pro confirmado. Sua assinatura está ativa.");
+        } else if (checkoutSuccess) {
+          setNotice(
+            "Checkout concluído. A confirmação da assinatura ainda está pendente.",
+          );
+          if (result.confirmationError) setError(result.confirmationError);
+        } else if (checkoutCanceled) {
+          setNotice("Checkout cancelado. Nenhuma assinatura foi iniciada.");
+        }
+      } catch (e) {
         if (alive) setError(e.message);
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoading(false);
-      });
+      }
+    }
+    loadSubscription();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [checkoutCanceled, checkoutSessionId, checkoutSuccess]);
 
   async function startCheckout() {
     setCheckoutStarting(true);
@@ -93,6 +124,34 @@ function PlansContent() {
     } catch (e) {
       setError(e.message);
       setCheckoutStarting(false);
+    }
+  }
+
+  async function retrySubscriptionLoad() {
+    setLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await loadSubscription(
+        checkoutSuccess,
+        checkoutSessionId,
+      );
+      setSubscription(result.subscription);
+      const active = ["active", "trialing"].includes(
+        result.subscription?.status?.toLowerCase(),
+      );
+      if (checkoutSuccess && active) {
+        setNotice("Plano Pro confirmado. Sua assinatura está ativa.");
+      } else if (checkoutSuccess) {
+        setNotice(
+          "Checkout concluído. A confirmação da assinatura ainda está pendente.",
+        );
+        if (result.confirmationError) setError(result.confirmationError);
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -117,6 +176,12 @@ function PlansContent() {
         )}
       </header>
 
+      {notice && (
+        <div className="area-notice plans-page__alert" role="status">
+          {notice}
+        </div>
+      )}
+
       {error && (
         <div className="area-alert plans-page__alert" role="alert">
           <span>{error}</span>
@@ -124,7 +189,7 @@ function PlansContent() {
             className="area-button secondary"
             type="button"
             disabled={loading}
-            onClick={refreshSubscription}
+            onClick={retrySubscriptionLoad}
           >
             Tentar novamente
           </button>

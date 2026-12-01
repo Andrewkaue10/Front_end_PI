@@ -1,12 +1,17 @@
 import { Router } from "express";
+import { z } from "zod";
 import { db } from "../lib/db";
 import { HttpError } from "../lib/errors";
+import { syncStripeSubscription } from "../lib/stripe-subscriptions";
 import {
   getStripeCheckoutReturnUrls,
   getStripeClient,
   getStripePriceId,
 } from "../lib/stripe";
-import { buildStripeCheckoutParams } from "../lib/stripe-checkout";
+import {
+  buildStripeCheckoutParams,
+  getConfirmedCheckoutSubscriptionId,
+} from "../lib/stripe-checkout";
 
 export const billing = Router();
 
@@ -69,4 +74,19 @@ billing.post("/checkout", async (req, res) => {
     throw new HttpError(502, "Stripe não retornou o endereço do Checkout.");
   }
   res.status(201).json({ url: session.url });
+});
+
+billing.post("/checkout/confirm", async (req, res) => {
+  const userId = req.user?.userId;
+  if (!userId) throw new HttpError(401, "Entre para continuar.");
+
+  const { sessionId } = z
+    .object({ sessionId: z.string().min(1).max(255) })
+    .parse(req.body);
+  const stripe = getStripeClient();
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const subscriptionId = getConfirmedCheckoutSubscriptionId(session, userId);
+
+  await syncStripeSubscription(stripe, subscriptionId);
+  res.json({ confirmed: true });
 });

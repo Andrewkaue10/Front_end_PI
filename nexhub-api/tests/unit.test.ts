@@ -4,7 +4,10 @@ import express from "express";
 import request from "supertest";
 import Stripe from "stripe";
 import { calculateMatch } from "../src/domain/matchmaking";
-import { buildStripeCheckoutParams } from "../src/lib/stripe-checkout";
+import {
+  buildStripeCheckoutParams,
+  getConfirmedCheckoutSubscriptionId,
+} from "../src/lib/stripe-checkout";
 import { createStripeWebhookRouter } from "../src/routes/stripe-webhook";
 import {
   registerSchema,
@@ -287,9 +290,9 @@ test("Checkout Stripe vincula a sessão e a assinatura ao usuário autenticado",
     "price_test_monthly",
     {
       successUrl:
-        "https://nexhub-alpha.vercel.app/configuracoes?checkout=success",
+        "https://nexhub-alpha.vercel.app/planos?checkout=success&session_id={CHECKOUT_SESSION_ID}",
       cancelUrl:
-        "https://nexhub-alpha.vercel.app/configuracoes?checkout=cancel",
+        "https://nexhub-alpha.vercel.app/planos?checkout=cancel",
     },
   );
 
@@ -302,5 +305,38 @@ test("Checkout Stripe vincula a sessão e a assinatura ao usuário autenticado",
   assert.equal(
     params.subscription_data?.metadata?.userId,
     "8a23d1f6-8a09-4ac4-83d6-c602c5e174f5",
+  );
+});
+test("Checkout concluído sincroniza somente assinatura paga da própria conta", () => {
+  const userId = "8a23d1f6-8a09-4ac4-83d6-c602c5e174f5";
+  const session = {
+    client_reference_id: userId,
+    livemode: false,
+    mode: "subscription",
+    payment_status: "paid",
+    status: "complete",
+    subscription: "sub_test_monthly",
+  } satisfies Pick<
+    Stripe.Checkout.Session,
+    | "client_reference_id"
+    | "livemode"
+    | "mode"
+    | "payment_status"
+    | "status"
+    | "subscription"
+  >;
+
+  assert.equal(getConfirmedCheckoutSubscriptionId(session, userId), "sub_test_monthly");
+  assert.throws(
+    () => getConfirmedCheckoutSubscriptionId(session, "another-user"),
+    /Checkout não encontrado/,
+  );
+  assert.throws(
+    () =>
+      getConfirmedCheckoutSubscriptionId(
+        { ...session, payment_status: "unpaid" },
+        userId,
+      ),
+    /pagamento ainda está sendo processado/i,
   );
 });
