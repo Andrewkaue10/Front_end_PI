@@ -111,7 +111,11 @@ interactions.post("/connections", async (req, res) => {
           409,
           "Já existe solicitação ou conexão para este par.",
         );
-      if (old && Date.now() - old.updatedAt.getTime() < 7 * 86400000)
+      if (
+        old &&
+        old.status !== "CLOSED" &&
+        Date.now() - old.updatedAt.getTime() < 7 * 86400000
+      )
         throw new HttpError(409, "Aguarde 7 dias para um novo convite.");
       const data = {
         requestedBy: userId,

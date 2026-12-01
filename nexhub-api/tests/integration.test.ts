@@ -227,6 +227,23 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
       .set(call(st))
       .send({ action: "confirm" })
       .expect(409);
+    await request(app)
+      .patch(`/api/connections/${c.id}`)
+      .set(call(st))
+      .send({ action: "close" })
+      .expect(200);
+    const renewed = (
+      await request(app)
+        .post("/api/connections")
+        .set(call(it))
+        .send({
+          startupId: sp.id,
+          introduction: "Gostaria de retomar a conexão com a startup.",
+        })
+        .expect(201)
+    ).body;
+    assert.equal(renewed.id, c.id);
+    assert.equal(renewed.status, "PENDING");
     await request(app).post("/api/auth/logout").set(call(it)).expect(204);
     await request(app).get("/api/auth/me").set(call(it)).expect(401);
   } finally {

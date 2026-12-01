@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AreaShell from "../../components/AreaShell/AreaShell";
 import { api } from "../../lib/api";
+import { blocksConnectionRequest } from "../../lib/connections";
 import "../MissingScreens.css";
 import { isProfessional } from "../../lib/profile";
 
@@ -126,7 +127,7 @@ function InvestorMatchesContent({ me }) {
     setError("");
     setNotice("");
     try {
-      await api("/connections", {
+      const connection = await api("/connections", {
         method: "POST",
         body: {
           startupId: startup.id,
@@ -137,6 +138,11 @@ function InvestorMatchesContent({ me }) {
               : "Gostaria de conhecer esta startup e avaliar uma possível conexão de investimento.",
         },
       });
+      setItems((current) =>
+        current.map((item) =>
+          item.id === startup.id ? { ...item, connection } : item,
+        ),
+      );
       setNotice("Solicitação de conexão enviada.");
     } catch (e) {
       setError(e.message);
@@ -416,10 +422,17 @@ function InvestorMatchesContent({ me }) {
                       <button
                         className="primary"
                         onClick={() => connect(startup)}
-                        disabled={busyId === startup.id || startup.connection}
+                        disabled={
+                          busyId === startup.id ||
+                          blocksConnectionRequest(startup.connection)
+                        }
                       >
-                        {startup.connection
-                          ? "Conexão existente"
+                        {blocksConnectionRequest(startup.connection)
+                          ? startup.connection.status === "PENDING"
+                            ? "Solicitação enviada"
+                            : startup.connection.status === "ACCEPTED"
+                              ? "Conectado"
+                              : "Conexão existente"
                           : busyId === startup.id
                             ? "Enviando…"
                             : "Solicitar conexão"}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "../../lib/api";
+import { blocksConnectionRequest } from "../../lib/connections";
 
 function initials(name) {
   return (name || "—")
@@ -106,7 +107,7 @@ export default function StartupMentors() {
     setError("");
     setNotice("");
     try {
-      await api("/connections", {
+      const created = await api("/connections", {
         method: "POST",
         body: {
           startupId: me.startup.id,
@@ -115,6 +116,21 @@ export default function StartupMentors() {
           introduction:
             "Gostaria de solicitar mentoria para apoiar o desenvolvimento da nossa startup.",
         },
+      });
+      setConnections((current) => {
+        const existing = current.find(
+          (item) =>
+            item.investor?.id === profile.id || item.investorId === profile.id,
+        );
+        const updated = {
+          ...existing,
+          ...created,
+          investor: existing?.investor || { id: profile.id },
+        };
+        return [
+          updated,
+          ...current.filter((item) => item.id !== created.id),
+        ];
       });
       setNotice("Solicitação de mentoria enviada.");
     } catch (e) {
@@ -125,7 +141,11 @@ export default function StartupMentors() {
   }
 
   const connectionFor = (id) =>
-    connections.find((item) => item.investor?.id === id);
+    connections.find(
+      (item) =>
+        (item.investor?.id === id || item.investorId === id) &&
+        blocksConnectionRequest(item),
+    );
   const mentorConnections = connections.filter(
     (item) => item.purpose === "MENTORSHIP",
   );
@@ -291,7 +311,11 @@ export default function StartupMentors() {
                       onClick={() => requestMentorship(profile)}
                     >
                       {connection
-                        ? "Conexão existente"
+                        ? connection.status === "PENDING"
+                          ? "Solicitação enviada"
+                          : connection.status === "ACCEPTED"
+                            ? "Conectado"
+                            : "Conexão existente"
                         : !canMentor
                           ? "Indisponível"
                           : busyId === profile.id

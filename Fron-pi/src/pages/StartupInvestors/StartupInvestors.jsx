@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { api } from "../../lib/api";
+import { blocksConnectionRequest } from "../../lib/connections";
 
 function initials(name) {
   return (name || "—")
@@ -90,7 +91,7 @@ export default function StartupInvestors() {
     setError("");
     setNotice("");
     try {
-      await api("/connections", {
+      const created = await api("/connections", {
         method: "POST",
         body: {
           startupId: me.startup.id,
@@ -99,6 +100,21 @@ export default function StartupInvestors() {
           introduction:
             "Gostaria de conhecer oportunidades de investimento compatíveis com a nossa startup.",
         },
+      });
+      setConnections((current) => {
+        const existing = current.find(
+          (item) =>
+            item.investor?.id === profile.id || item.investorId === profile.id,
+        );
+        const updated = {
+          ...existing,
+          ...created,
+          investor: existing?.investor || { id: profile.id },
+        };
+        return [
+          updated,
+          ...current.filter((item) => item.id !== created.id),
+        ];
       });
       setNotice("Solicitação de conexão enviada.");
     } catch (e) {
@@ -109,7 +125,11 @@ export default function StartupInvestors() {
   }
 
   const connectionFor = (id) =>
-    connections.find((item) => item.investor?.id === id);
+    connections.find(
+      (item) =>
+        (item.investor?.id === id || item.investorId === id) &&
+        blocksConnectionRequest(item),
+    );
   const recommendedIds = new Set(recommendations.map((item) => item.id));
   const displayItems = items.filter((item) => !item.isDemo);
 
@@ -257,7 +277,11 @@ export default function StartupInvestors() {
                       onClick={() => connect(profile)}
                     >
                       {connection
-                        ? "Conexão existente"
+                        ? connection.status === "PENDING"
+                          ? "Solicitação enviada"
+                          : connection.status === "ACCEPTED"
+                            ? "Conectado"
+                            : "Conexão existente"
                         : incompatible
                           ? "Indisponível"
                           : busyId === profile.id
