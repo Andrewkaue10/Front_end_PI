@@ -384,6 +384,9 @@
   place-items: center;
   color: var(--startup-muted);
 }
+.startup-home.startup-loading .startup-route-loading {
+  left: 0;
+}
 .startup-context {
   grid-column: 3;
   grid-row: 2;

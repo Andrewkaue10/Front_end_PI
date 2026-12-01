@@ -163,8 +163,14 @@ export default function StartupHome() {
 
   if (!me) {
     return (
-      <main className="startup-home startup-loading" role="status">
-        Carregando sua área…
+      <main
+        className="startup-home startup-loading"
+        role="status"
+        aria-label="Carregando sua área"
+      >
+        <div className="startup-route-loading" aria-hidden="true">
+          <span />
+        </div>
       </main>
     );
   }
