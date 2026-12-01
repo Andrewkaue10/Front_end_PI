@@ -13,6 +13,7 @@ import {
   Sparkles,
   Users,
   LogOut,
+  ArrowRight,
 } from "lucide-react";
 import { api, clearSession, token } from "../../lib/api";
 import "./StartupHome.css";
@@ -274,11 +275,30 @@ export default function StartupHome() {
 
       <main className="startup-main">
         <section className="startup-greeting">
-          <div>
-            <h1>
-              Olá, {startup?.name || me.name}
-            </h1>
-            <p>Acompanhe oportunidades alinhadas ao seu perfil.</p>
+          <div className="startup-greeting__intro">
+            <span className="startup-greeting__icon" aria-hidden="true">
+              <Sparkles size={21} />
+            </span>
+            <div>
+              <p className="startup-greeting__eyebrow">
+                SEU ESPAÇO DE CRESCIMENTO
+              </p>
+              <h1>
+                Olá, {startup?.name || me.name}!
+              </h1>
+              <p>
+                Encontre investidores, conheça mentores e compartilhe os
+                próximos passos da sua startup.
+              </p>
+            </div>
+          </div>
+          <div className="startup-greeting__actions">
+            <Link to="#investidores" className="startup-greeting__primary">
+              Explorar investidores <ArrowRight size={16} />
+            </Link>
+            <Link to="/startup/perfil" className="startup-greeting__secondary">
+              Completar perfil
+            </Link>
           </div>
         </section>
 
@@ -312,18 +332,38 @@ export default function StartupHome() {
           <div className="startup-section-heading">
             <div>
               <h2>Investidores com match</h2>
-              <p>Recomendações calculadas pelo perfil aprovado.</p>
+              <p>
+                Perfis alinhados ao estágio, setor e objetivos do seu negócio.
+              </p>
             </div>
-            <Link to="/painel#conexoes">Ver mais →</Link>
+            <Link to="/startup/investidores">
+              Explorar investidores <ArrowRight size={15} />
+            </Link>
           </div>
           {loading ? (
             <p className="startup-state" role="status">
               Carregando recomendações…
             </p>
           ) : matchedProfiles.length === 0 ? (
-            <p className="startup-state">
-              Nenhuma recomendação real disponível no momento.
-            </p>
+            <div className="startup-empty-state">
+              <span className="startup-empty-state__icon">
+                <Users size={21} />
+              </span>
+              <div>
+                <h3>Vamos encontrar seu próximo parceiro</h3>
+                <p>
+                  Ainda não há recomendações de investidores. Explore os perfis
+                  disponíveis ou mantenha os dados da sua startup atualizados
+                  para receber sugestões mais alinhadas.
+                </p>
+              </div>
+              <div className="startup-empty-state__actions">
+                <Link to="/startup/investidores">
+                  Ver investidores <ArrowRight size={15} />
+                </Link>
+                <Link to="/startup/perfil">Revisar perfil</Link>
+              </div>
+            </div>
           ) : (
             <div className="startup-card-grid">
               {matchedProfiles.slice(0, 6).map((item) => (
@@ -381,14 +421,38 @@ export default function StartupHome() {
           <div className="startup-section-heading">
             <div>
               <h2>Fale com mentores</h2>
-              <p>Perfis reais recomendados para mentoria.</p>
+              <p>
+                Especialistas que podem ajudar nos desafios da sua jornada.
+              </p>
             </div>
-            <Link to="/painel#conexoes">Ver mais →</Link>
+            <Link to="/startup/mentores">
+              Encontrar mentores <ArrowRight size={15} />
+            </Link>
           </div>
-          {mentors.length === 0 ? (
-            <p className="startup-state">
-              Nenhum mentor disponível com recomendação ativa.
+          {loading ? (
+            <p className="startup-state" role="status">
+              Buscando mentores para sua startup…
             </p>
+          ) : mentors.length === 0 ? (
+            <div className="startup-empty-state">
+              <span className="startup-empty-state__icon startup-empty-state__icon--mentor">
+                <Sparkles size={21} />
+              </span>
+              <div>
+                <h3>Novas ideias também vêm de boas conversas</h3>
+                <p>
+                  Nenhuma recomendação de mentoria apareceu ainda. Conheça os
+                  especialistas disponíveis ou revise as necessidades da sua
+                  startup.
+                </p>
+              </div>
+              <div className="startup-empty-state__actions">
+                <Link to="/startup/mentores">
+                  Descobrir mentores <ArrowRight size={15} />
+                </Link>
+                <Link to="/startup/perfil">Revisar necessidades</Link>
+              </div>
+            </div>
           ) : (
             <div className="mentor-grid">
               {mentors.slice(0, 6).map((item) => (
@@ -436,8 +500,20 @@ export default function StartupHome() {
             <h2>Notificações</h2>
             <Link to="/notificacoes">Ver todas</Link>
           </div>
-          {notifications.length === 0 ? (
-            <p className="startup-context-empty">Nenhuma notificação.</p>
+          {loading ? (
+            <p className="startup-context-empty" role="status">
+              Carregando atualizações…
+            </p>
+          ) : notifications.length === 0 ? (
+            <div className="startup-context-empty">
+              <span>
+                <Bell size={17} />
+              </span>
+              <strong>Você está em dia</strong>
+              <p>
+                Atualizações sobre conexões e conversas vão aparecer aqui.
+              </p>
+            </div>
           ) : (
             <div className="startup-notification-list">
               {notifications.slice(0, 5).map((notification) => (
@@ -500,10 +576,21 @@ export default function StartupHome() {
             <h2>Investidores</h2>
             <Link to="#investidores">Ver todos</Link>
           </div>
-          {investors.length === 0 ? (
-            <p className="startup-context-empty">
-              Nenhum investidor disponível.
+          {loading ? (
+            <p className="startup-context-empty" role="status">
+              Encontrando investidores…
             </p>
+          ) : investors.length === 0 ? (
+            <div className="startup-context-empty">
+              <span>
+                <Users size={17} />
+              </span>
+              <strong>Seu próximo contato pode estar por aqui</strong>
+              <p>Explore os perfis para conhecer investidores disponíveis.</p>
+              <Link to="/startup/investidores">
+                Explorar perfis <ArrowRight size={14} />
+              </Link>
+            </div>
           ) : (
             <div className="startup-investor-list">
               {investors.slice(0, 5).map((item) => (
