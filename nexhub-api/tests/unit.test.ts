@@ -1,12 +1,41 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import express from "express";
+import request from "supertest";
+import Stripe from "stripe";
 import { calculateMatch } from "../src/domain/matchmaking";
+import { createStripeWebhookRouter } from "../src/routes/stripe-webhook";
 import {
   registerSchema,
   password,
   optionalUrl,
   profileEdit,
 } from "../src/domain/validation";
+
+function signStripeEvent(
+  stripe: Stripe,
+  secret: string,
+  type: string,
+  object: Record<string, unknown>,
+  livemode = false,
+) {
+  const payload = JSON.stringify({
+    id: "evt_test",
+    object: "event",
+    api_version: "2025-03-31.basil",
+    created: Math.floor(Date.now() / 1000),
+    data: { object },
+    livemode,
+    pending_webhooks: 1,
+    request: { id: null, idempotency_key: null },
+    type,
+  });
+  return {
+    payload,
+    signature: stripe.webhooks.generateTestHeaderString({ payload, secret }),
+  };
+}
+
 const startup = {
   sectors: ["IA"],
   stage: "MVP",
@@ -140,4 +169,114 @@ test("edição valida os campos persistidos de startup e investidor", () => {
     true,
   );
   assert.equal(profileEdit.safeParse({ sectors: ["inválido"] }).success, false);
+});
+test("webhook Stripe rejeita requisição sem assinatura válida", async () => {
+  const stripe = new Stripe("sk_test_webhook_unit");
+  const app = express();
+  app.use(
+    "/api/webhooks/stripe",
+    createStripeWebhookRouter({
+      getStripe: () => stripe,
+      getWebhookSecret: () => "whsec_webhook_unit",
+      syncSubscription: async () => {},
+    }),
+  );
+
+  const response = await request(app)
+    .post("/api/webhooks/stripe")
+    .type("application/json")
+    .send('{"id":"evt_invalid","type":"customer.updated"}');
+
+  assert.equal(response.status, 400);
+});
+test("webhook Stripe confirma evento Sandbox assinado e ignora tipo não tratado", async () => {
+  const stripe = new Stripe("sk_test_webhook_unit");
+  const secret = "whsec_webhook_unit";
+  const app = express();
+  let syncCalls = 0;
+  app.use(
+    "/api/webhooks/stripe",
+    createStripeWebhookRouter({
+      getStripe: () => stripe,
+      getWebhookSecret: () => secret,
+      syncSubscription: async () => {
+        syncCalls += 1;
+      },
+    }),
+  );
+  const { payload, signature } = signStripeEvent(
+    stripe,
+    secret,
+    "customer.updated",
+    {},
+  );
+
+  const response = await request(app)
+    .post("/api/webhooks/stripe")
+    .set("stripe-signature", signature)
+    .type("application/json")
+    .send(payload);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { received: true });
+  assert.equal(syncCalls, 0);
+});
+test("webhook Stripe recusa eventos Live mesmo com assinatura válida", async () => {
+  const stripe = new Stripe("sk_test_webhook_unit");
+  const secret = "whsec_webhook_unit";
+  const app = express();
+  app.use(
+    "/api/webhooks/stripe",
+    createStripeWebhookRouter({
+      getStripe: () => stripe,
+      getWebhookSecret: () => secret,
+      syncSubscription: async () => {},
+    }),
+  );
+  const { payload, signature } = signStripeEvent(
+    stripe,
+    secret,
+    "customer.updated",
+    {},
+    true,
+  );
+
+  const response = await request(app)
+    .post("/api/webhooks/stripe")
+    .set("stripe-signature", signature)
+    .type("application/json")
+    .send(payload);
+
+  assert.equal(response.status, 400);
+});
+test("webhook Stripe encaminha atualizações de assinatura ao sincronizador", async () => {
+  const stripe = new Stripe("sk_test_webhook_unit");
+  const secret = "whsec_webhook_unit";
+  const subscriptionIds: string[] = [];
+  const app = express();
+  app.use(
+    "/api/webhooks/stripe",
+    createStripeWebhookRouter({
+      getStripe: () => stripe,
+      getWebhookSecret: () => secret,
+      syncSubscription: async (_stripe, subscriptionId) => {
+        subscriptionIds.push(subscriptionId);
+      },
+    }),
+  );
+  const { payload, signature } = signStripeEvent(
+    stripe,
+    secret,
+    "customer.subscription.updated",
+    { id: "sub_test", object: "subscription" },
+  );
+
+  const response = await request(app)
+    .post("/api/webhooks/stripe")
+    .set("stripe-signature", signature)
+    .type("application/json")
+    .send(payload);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(subscriptionIds, ["sub_test"]);
 });

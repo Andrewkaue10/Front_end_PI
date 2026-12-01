@@ -90,6 +90,27 @@ execução de exclusão agendada, sessões por dispositivo, 2FA, anexos ou pagam
 Veja [a documentação consolidada](../docs/IMPLEMENTACOES_2026-11-19.md) para contratos,
 restrições e dependências.
 
+## Stripe Sandbox
+
+O arquivo `.env.example` contém espaços para a chave secreta de teste
+(`STRIPE_SECRET_KEY`), o segredo do webhook (`STRIPE_WEBHOOK_SECRET`) e o preço
+recorrente (`STRIPE_PRICE_ID`). Preencha-os somente no `.env` local, que não deve
+ser enviado ao Git; use exclusivamente a chave `sk_test_...` da área restrita.
+Para obter o segredo local do webhook, execute
+`stripe listen --forward-to localhost:3333/api/webhooks/stripe`.
+O `whsec_...` impresso pelo Stripe CLI é somente para desenvolvimento local.
+No Render, crie um destino de webhook em modo de teste apontando para a URL
+pública da API e cadastre o segredo de assinatura desse destino nas variáveis do
+serviço.
+
+O endpoint `POST /api/webhooks/stripe` valida a assinatura com o corpo original,
+rejeita eventos Live e sincroniza os eventos
+`customer.subscription.created`, `customer.subscription.updated` e
+`customer.subscription.deleted`. Configure somente esses eventos no Stripe.
+Para associar a assinatura à conta, o objeto de assinatura precisa ter o UUID do
+usuário em `metadata.userId`; a criação do Checkout ainda precisa ser implementada
+para preencher esses metadados. O webhook não inicia cobranças sozinho.
+
 ## Guia da equipe
 
 Leia [o relatório e roteiro de demonstração](docs/integracao-2026-10-20.md).

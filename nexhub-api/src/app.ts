@@ -12,6 +12,9 @@ import { account } from "./routes/account";
 import { publications } from "./routes/publications";
 import { authenticateJWT } from "./lib/security";
 import { errorHandler } from "./lib/errors";
+import { getStripeClient, getStripeWebhookSecret } from "./lib/stripe";
+import { syncStripeSubscription } from "./lib/stripe-subscriptions";
+import { createStripeWebhookRouter } from "./routes/stripe-webhook";
 import {
   sectors,
   stages,
@@ -34,6 +37,14 @@ app.use(helmet());
 app.use(
   cors({
     origin: frontendOrigins,
+  }),
+);
+app.use(
+  "/api/webhooks/stripe",
+  createStripeWebhookRouter({
+    getStripe: getStripeClient,
+    getWebhookSecret: getStripeWebhookSecret,
+    syncSubscription: syncStripeSubscription,
   }),
 );
 app.use(express.json({ limit: "400kb" }));
