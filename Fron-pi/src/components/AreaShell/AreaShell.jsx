@@ -5,6 +5,7 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarDays,
+  CreditCard,
   Heart,
   Home,
   Mail,
@@ -178,6 +179,13 @@ export default function AreaShell({ children }) {
                 <Settings size={16} />
                 <span>Configurações</span>
               </Link>
+              <Link
+                className={active("/planos") ? "active" : ""}
+                to="/planos"
+              >
+                <CreditCard size={16} />
+                <span>Planos</span>
+              </Link>
             </>
           ) : (
             <>
@@ -240,6 +248,13 @@ export default function AreaShell({ children }) {
               >
                 <Settings size={16} />
                 <span>Configurações</span>
+              </Link>
+              <Link
+                className={active("/planos") ? "active" : ""}
+                to="/planos"
+              >
+                <CreditCard size={16} />
+                <span>Planos</span>
               </Link>
             </>
           )}

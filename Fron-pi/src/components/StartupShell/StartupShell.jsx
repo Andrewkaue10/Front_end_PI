@@ -4,6 +4,7 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarDays,
+  CreditCard,
   Home,
   Mail,
   Settings,
@@ -151,6 +152,10 @@ export default function StartupShell() {
           <Link to="/configuracoes">
             <Settings size={16} />
             <span>Configurações</span>
+          </Link>
+          <Link className={active("/planos") ? "active" : ""} to="/planos">
+            <CreditCard size={16} />
+            <span>Planos</span>
           </Link>
         </nav>
         <div className="startup-shell__account">

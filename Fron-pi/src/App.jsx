@@ -30,6 +30,7 @@ import InvestorMatches from "./pages/Investor/InvestorMatches";
 
 import Alia from "./pages/Alia/Alia";
 import MyProfile from "./pages/Shared/MyProfile";
+import Plans from "./pages/Shared/Plans";
 
 function App() {
   const location = useLocation();
@@ -44,6 +45,7 @@ function App() {
       "/mensagens",
       "/notificacoes",
       "/configuracoes",
+      "/planos",
       "/perfil",
       "/alia/assistente",
     ].includes(location.pathname) ||
@@ -82,6 +84,7 @@ function App() {
         <Route path="/notificacoes" element={<SharedNotifications />} />
         <Route path="/perfil" element={<MyProfile />} />
         <Route path="/configuracoes" element={<SharedSettings />} />
+        <Route path="/planos" element={<Plans />} />
         <Route path="/investidor/favoritos" element={<InvestorFavorites />} />
         <Route path="/investidor/portfolio" element={<InvestorPortfolio />} />
         <Route
