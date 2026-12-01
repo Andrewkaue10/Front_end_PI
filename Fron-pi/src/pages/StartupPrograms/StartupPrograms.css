@@ -202,6 +202,16 @@
   border: 1px solid var(--startup-line);
   color: #69758a;
 }
+.startup-shell .startup-profile-card__actions button.startup-inscribed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #edf9f3;
+  border: 1px solid #d7eee2;
+  color: #098d50;
+  cursor: default;
+  opacity: 1;
+}
 @media (max-width: 520px) {
   .startup-program-card dl,
   .startup-program-card__requirements ul {

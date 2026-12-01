@@ -342,6 +342,7 @@ export default function StartupPrograms() {
                       : "Ativar alerta"}
                   </button>
                   <button
+                    className={application ? "startup-inscribed" : undefined}
                     disabled={
                       busyId === program.id ||
                       Boolean(application) ||
@@ -350,7 +351,12 @@ export default function StartupPrograms() {
                     onClick={() => toggle(program, "apply")}
                   >
                     {application
-                      ? `Inscrito: ${application.status}`
+                      ? (
+                          <>
+                            <CircleCheck size={15} aria-hidden="true" />
+                            Inscrição feita
+                          </>
+                        )
                       : program.status === "ABERTO"
                         ? "Inscrever"
                         : "Inscrição indisponível"}
