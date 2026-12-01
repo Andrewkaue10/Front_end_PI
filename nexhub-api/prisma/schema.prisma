@@ -25,6 +25,14 @@ enum ProfileStatus {
   @@schema("nexhub")
 }
 
+enum AccountApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@schema("nexhub")
+}
+
 enum ConnectionStatus {
   PENDING
   ACCEPTED
@@ -84,6 +92,7 @@ model User {
   phone                   String
   role                    Role
   active                  Boolean                 @default(true)
+  approvalStatus          AccountApprovalStatus   @default(APPROVED)
   tokenVersion            Int                     @default(0)
   termsVersion            String
   termsAcceptedAt         DateTime                @default(now())
@@ -110,6 +119,7 @@ model User {
   postLikes               PostLike[]
   postReposts             PostRepost[]
 
+  @@index([approvalStatus, role, createdAt])
   @@schema("nexhub")
 }
 

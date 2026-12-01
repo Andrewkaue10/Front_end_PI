@@ -160,6 +160,7 @@ account.post("/account/deletion", async (req, res) => {
     .strict()
     .parse(req.body);
   const scheduledFor = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const requestedAt = new Date();
   const request = await db.accountDeletionRequest.upsert({
     where: { userId: req.user!.userId },
     create: {
@@ -171,6 +172,7 @@ account.post("/account/deletion", async (req, res) => {
     update: {
       status: "REQUESTED",
       reason: value.reason,
+      requestedAt,
       scheduledFor,
       completedAt: null,
     },

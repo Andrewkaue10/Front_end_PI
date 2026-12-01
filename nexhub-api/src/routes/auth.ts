@@ -40,6 +40,7 @@ authRoutes.post("/register", async (req, res) => {
         passwordHash: hash,
         phone: v.telefone,
         role: v.role,
+        approvalStatus: "PENDING",
         termsVersion: TERMS_VERSION,
       },
     });
@@ -50,13 +51,14 @@ authRoutes.post("/register", async (req, res) => {
           ownerId: account.id,
           slug: randomUUID(),
           name: v.startup!,
+          description: v.description!,
           sectors: v.setores,
           stage: v.estagio!,
           fundingRange: v.captacao!,
           fundingMin: min,
           fundingMax: max,
           pitchUrl: v.pitchDeck || null,
-          status: "APPROVED",
+          status: "PENDING",
         },
       });
     } else {
@@ -65,6 +67,7 @@ authRoutes.post("/register", async (req, res) => {
         data: {
           ownerId: account.id,
           name: v.nome,
+          bio: v.bio!,
           company: v.fundo || null,
           type: v.tipo || null,
           interests: v.setores,
@@ -74,7 +77,7 @@ authRoutes.post("/register", async (req, res) => {
           ticketMax: range?.[1] ?? null,
           specialties: v.specialties,
           availability: v.availability ?? null,
-          status: "APPROVED",
+          status: "PENDING",
         },
       });
     }
@@ -82,8 +85,8 @@ authRoutes.post("/register", async (req, res) => {
   });
   res.status(201).json({
     user: publicUser(user),
-    access_token: issueToken(user),
-    message: "Cadastro salvo. Seu perfil está disponível.",
+    message:
+      "Cadastro enviado para análise. Você poderá acessar a NexHub após a aprovação da conta e do perfil.",
   });
 });
 // Keep a constant cost for unknown accounts as well as invalid passwords.
@@ -96,10 +99,30 @@ authRoutes.post("/login", async (req, res) => {
       manterConectado: z.boolean().default(false),
     })
     .parse(req.body);
-  const user = await db.user.findUnique({ where: { email: v.email } });
+  const user = await db.user.findUnique({
+    where: { email: v.email },
+    include: {
+      startup: { select: { status: true } },
+      investor: { select: { status: true } },
+    },
+  });
   const valid = await bcrypt.compare(v.senha, user?.passwordHash || dummyHash);
   if (!user?.active || !valid)
     throw new HttpError(401, "E-mail ou senha inválidos.");
+  const profileApproved =
+    user.role === "ADMIN" ||
+    (user.role === "STARTUP" && user.startup?.status === "APPROVED") ||
+    (["INVESTOR", "MENTOR", "BOTH"].includes(user.role) &&
+      user.investor?.status === "APPROVED");
+  if (user.approvalStatus !== "APPROVED" || !profileApproved)
+    throw new HttpError(
+      403,
+      user.approvalStatus === "PENDING" ||
+        user.startup?.status === "PENDING" ||
+        user.investor?.status === "PENDING"
+        ? "Sua conta está aguardando aprovação da equipe NexHub."
+        : "O cadastro ou perfil desta conta não foi aprovado.",
+    );
   res.json({
     user: publicUser(user),
     access_token: issueToken(user, v.manterConectado),
@@ -152,7 +175,9 @@ authRoutes.post("/forgot-password", async (req, res) => {
       await sendPasswordReset(user.email, token, mailConfig);
     } catch {
       await db.resetToken.delete({ where: { id: record.id } });
-      console.error("Falha no envio de recuperação; confira o provedor de e-mail. Nenhum segredo registrado.");
+      console.error(
+        "Falha no envio de recuperação; confira o provedor de e-mail. Nenhum segredo registrado.",
+      );
     }
   }
   res.json({

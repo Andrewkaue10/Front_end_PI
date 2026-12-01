@@ -65,8 +65,25 @@ Rotas autenticadas:
 
 Rotas administrativas:
 
+- `GET /api/admin/accounts` lista contas não demonstrativas por status, função e busca.
+- `PATCH /api/admin/accounts/:id/approval` aprova ou reprova a conta e seu perfil juntos.
+- `PATCH /api/admin/accounts/:id` edita dados e perfil, sem alterar função/permissões.
+- `PATCH /api/admin/accounts/:id/access` suspende ou restaura acesso e invalida sessões.
+- `GET /api/admin/deletions` lista pedidos pendentes; `PATCH /api/admin/deletions/:id`
+  aprova exclusão definitiva ou recusa o pedido.
+- `GET /api/admin/audit` lista o histórico de ações administrativas.
 - `POST /api/admin/investments` cria/atualiza investimento real por investidor/startup.
 - `POST /api/admin/investments/:id/updates` registra atualização de portfólio.
+
+Novos cadastros aguardam aprovação da conta e do perfil; startup e investidor/mentor
+devem enviar uma apresentação com no mínimo 50 caracteres. Para criar o primeiro
+administrador, registre uma conta pelo fluxo normal e promova-a com acesso privado
+ao banco: `npm run admin:promote -- usuario@exemplo.com`. O perfil anterior é
+mantido, mas arquivado e removido das listagens públicas. Não existe promoção pública.
+O painel administrativo fica em `/painel`. Todas as decisões de conta, edições,
+suspensões, restaurações e decisões de exclusão exigem justificativa e são auditadas.
+Antes de publicar o novo fluxo, aplique `202611300001_account_approval` com
+`npm run db:migrate`; contas existentes recebem status aprovado para manter o acesso.
 
 As rotas não habilitam automaticamente envio de e-mail, processamento A.L.I.A.,
 execução de exclusão agendada, sessões por dispositivo, 2FA, anexos ou pagamentos.

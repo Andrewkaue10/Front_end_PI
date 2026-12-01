@@ -36,6 +36,8 @@ export const registerSchema = z
     termos: z.literal(true),
     role: z.enum(["STARTUP", "INVESTOR", "MENTOR", "BOTH"]),
     startup: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().min(50).max(2000).optional(),
+    bio: z.string().trim().min(50).max(2000).optional(),
     estagio: z.enum(stages).optional(),
     setores: z
       .array(z.enum(sectors))
@@ -67,10 +69,20 @@ export const registerSchema = z
         path: ["confirmarSenha"],
         message: "As senhas não coincidem.",
       });
-    if (v.role === "STARTUP" && (!v.startup || !v.estagio || !v.captacao))
+    if (
+      v.role === "STARTUP" &&
+      (!v.startup || !v.estagio || !v.captacao || !v.description)
+    )
       c.addIssue({
         code: "custom",
-        message: "Informe startup, estágio e captação.",
+        message:
+          "Informe startup, apresentação com pelo menos 50 caracteres, estágio e captação.",
+      });
+    if (["INVESTOR", "MENTOR", "BOTH"].includes(v.role) && !v.bio)
+      c.addIssue({
+        code: "custom",
+        path: ["bio"],
+        message: "Apresente seu perfil com pelo menos 50 caracteres.",
       });
     if (["INVESTOR", "BOTH"].includes(v.role) && (!v.tipo || !v.ticket))
       c.addIssue({ code: "custom", message: "Informe tipo e ticket." });
@@ -96,7 +108,7 @@ export const profileEdit = z
     city: z.string().trim().max(120).optional(),
     state: z
       .string()
-      .regex(/^[A-Z]{2}$/)
+      .regex(/^(?:[A-Z]{2})?$/)
       .optional(),
     needs: z
       .array(z.enum(["INVESTMENT", ...specialties]))

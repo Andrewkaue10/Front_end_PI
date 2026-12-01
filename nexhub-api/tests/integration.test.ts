@@ -15,10 +15,7 @@ test("preflight permite o frontend publicado no cadastro", async () => {
     .set("Access-Control-Request-Method", "POST")
     .set("Access-Control-Request-Headers", "content-type")
     .expect(204)
-    .expect(
-      "Access-Control-Allow-Origin",
-      "https://nexhub-alpha.vercel.app",
-    );
+    .expect("Access-Control-Allow-Origin", "https://nexhub-alpha.vercel.app");
 });
 
 test("API aceita X-Forwarded-For do proxy do Render", async () => {
@@ -28,7 +25,7 @@ test("API aceita X-Forwarded-For do proxy do Render", async () => {
     .expect(200);
 });
 
-test("fluxo persistente: cadastro automático, recomendação, conexão, conversa e reunião", async () => {
+test("fluxo persistente: cadastro pendente, aprovação, recomendações, conexão e exclusão", async () => {
   const ids: string[] = [];
   const profileIds: string[] = [];
   const senha = "Teste-local-2026!";
@@ -63,6 +60,8 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
         role: "ADMIN",
       })
       .expect(400);
+    const text =
+      "Apresentação fictícia para verificar o fluxo completo de aprovação e interação.";
     const s = (
       await request(app)
         .post("/api/auth/register")
@@ -71,12 +70,18 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
           email: `${randomUUID()}@integration.test`,
           role: "STARTUP",
           startup: "Startup teste",
+          description: text,
           estagio: "MVP",
           captacao: "Até R$500k",
         })
         .expect(201)
     ).body;
     ids.push(s.user.id);
+    assert.equal(s.access_token, undefined);
+    await request(app)
+      .post("/api/auth/login")
+      .send({ email: s.user.email, senha })
+      .expect(403);
     const i = (
       await request(app)
         .post("/api/auth/register")
@@ -84,14 +89,45 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
           ...base,
           email: `${randomUUID()}@integration.test`,
           role: "INVESTOR",
+          bio: text,
           tipo: "Anjo",
           ticket: "Até R$50k",
         })
         .expect(201)
     ).body;
     ids.push(i.user.id);
-    const st = s.access_token,
-      it = i.access_token;
+    await request(app)
+      .post("/api/auth/login")
+      .send({ email: i.user.email, senha })
+      .expect(403);
+    await request(app)
+      .patch(`/api/admin/accounts/${s.user.id}/approval`)
+      .set(call(a))
+      .send({
+        status: "APPROVED",
+        reason: "Cadastro e perfil da startup conferidos.",
+      })
+      .expect(200);
+    await request(app)
+      .patch(`/api/admin/accounts/${i.user.id}/approval`)
+      .set(call(a))
+      .send({
+        status: "APPROVED",
+        reason: "Cadastro e perfil do investidor conferidos.",
+      })
+      .expect(200);
+    const st = (
+      await request(app)
+        .post("/api/auth/login")
+        .send({ email: s.user.email, senha })
+        .expect(200)
+    ).body.access_token;
+    const it = (
+      await request(app)
+        .post("/api/auth/login")
+        .send({ email: i.user.email, senha })
+        .expect(200)
+    ).body.access_token;
     const sp = (
       await request(app).get("/api/auth/me").set(call(st)).expect(200)
     ).body.startup;
@@ -107,8 +143,6 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
       .set(call(st))
       .send({ role: "ADMIN" })
       .expect(400);
-    const text =
-      "Apresentação fictícia para verificar o fluxo completo de aprovação e interação.";
     await request(app)
       .patch("/api/profile")
       .set(call(st))
@@ -130,9 +164,7 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
     const startupRecommendations = (
       await request(app).get("/api/recommendations").set(call(st)).expect(200)
     ).body;
-    assert.ok(
-      startupRecommendations.items.some((x: any) => x.id === ip.id),
-    );
+    assert.ok(startupRecommendations.items.some((x: any) => x.id === ip.id));
     const rec = (
       await request(app)
         .get("/api/recommendations?limit=100")
@@ -244,6 +276,78 @@ test("fluxo persistente: cadastro automático, recomendação, conexão, convers
     ).body;
     assert.equal(renewed.id, c.id);
     assert.equal(renewed.status, "PENDING");
+    await request(app)
+      .patch(`/api/admin/accounts/${i.user.id}/access`)
+      .set(call(a))
+      .send({
+        active: false,
+        reason: "Suspensão temporária para teste de sessão.",
+      })
+      .expect(200);
+    await request(app).get("/api/auth/me").set(call(it)).expect(401);
+    await request(app)
+      .patch(`/api/admin/accounts/${i.user.id}/access`)
+      .set(call(a))
+      .send({
+        active: true,
+        reason: "Acesso restaurado após teste de sessão.",
+      })
+      .expect(200);
+    const restoredToken = (
+      await request(app)
+        .post("/api/auth/login")
+        .send({ email: i.user.email, senha })
+        .expect(200)
+    ).body.access_token;
+    await request(app)
+      .post("/api/account/deletion")
+      .set(call(restoredToken))
+      .send({ reason: "Solicitação de teste para validar cancelamento." })
+      .expect(201);
+    const investorDeletion = (
+      await request(app).get("/api/admin/deletions").set(call(a)).expect(200)
+    ).body.items.find((item: any) => item.userId === i.user.id);
+    assert.ok(investorDeletion);
+    await request(app)
+      .patch(`/api/admin/deletions/${investorDeletion.id}`)
+      .set(call(a))
+      .send({
+        decision: "REJECT",
+        reason: "Pedido de teste recusado para manter a conta.",
+      })
+      .expect(200);
+    await request(app)
+      .post("/api/account/deletion")
+      .set(call(st))
+      .send({ reason: "Solicitação de teste para exclusão imediata." })
+      .expect(201);
+    const startupDeletion = (
+      await request(app).get("/api/admin/deletions").set(call(a)).expect(200)
+    ).body.items.find((item: any) => item.userId === s.user.id);
+    assert.ok(startupDeletion);
+    await request(app)
+      .patch(`/api/admin/deletions/${startupDeletion.id}`)
+      .set(call(a))
+      .send({
+        decision: "APPROVE",
+        reason: "Aprovação de teste para exclusão definitiva.",
+      })
+      .expect(200);
+    assert.equal(await db.user.findUnique({ where: { id: s.user.id } }), null);
+    const auditActions = (
+      await db.auditLog.findMany({
+        where: {
+          actorId: admin.id,
+          targetId: { in: [s.user.id, i.user.id] },
+        },
+        select: { action: true },
+      })
+    ).map((entry) => entry.action);
+    assert.ok(auditActions.includes("account.approved"));
+    assert.ok(auditActions.includes("account.banned"));
+    assert.ok(auditActions.includes("account.restored"));
+    assert.ok(auditActions.includes("account.deletion.rejected"));
+    assert.ok(auditActions.includes("account.deletion.approved"));
     await request(app).post("/api/auth/logout").set(call(it)).expect(204);
     await request(app).get("/api/auth/me").set(call(it)).expect(401);
   } finally {

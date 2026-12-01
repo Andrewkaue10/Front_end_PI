@@ -1,4 +1,4 @@
-import { api, saveSession } from "../../lib/api";
+import { api } from "../../lib/api";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -26,6 +26,7 @@ const LABELS = {
   senha: "Senha",
   confirmarSenha: "Confirmar senha",
   startup: "Nome da startup",
+  description: "Apresentação da startup",
   telefone: "Telefone",
 };
 
@@ -49,6 +50,7 @@ function SignupStartup() {
       senha: form.get("senha"),
       confirmarSenha: form.get("confirmarSenha"),
       startup: form.get("startup"),
+      description: form.get("description"),
       telefone: form.get("telefone"),
     };
 
@@ -62,6 +64,10 @@ function SignupStartup() {
 
     if (faltando.length > 0) {
       setError(`Preencha: ${faltando.join(", ")}.`);
+      return;
+    }
+    if (campos.description.trim().length < 50) {
+      setError("A apresentação da startup deve ter pelo menos 50 caracteres.");
       return;
     }
 
@@ -83,6 +89,7 @@ function SignupStartup() {
         body: {
           ...campos,
           role: "STARTUP",
+          description: campos.description,
           estagio,
           setores,
           captacao,
@@ -90,8 +97,7 @@ function SignupStartup() {
           termos: true,
         },
       });
-      saveSession(result.access_token);
-      navigate("/startup");
+      navigate("/login", { state: { registrationNotice: result.message } });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -180,6 +186,18 @@ function SignupStartup() {
               placeholder="Link do site ou deck"
             />
           </div>
+        </div>
+
+        <div className="auth-form__field">
+          <label htmlFor="description">Apresentação da startup</label>
+          <textarea
+            id="description"
+            name="description"
+            minLength={50}
+            maxLength={2000}
+            placeholder="Descreva o problema, a solução e o momento atual do negócio (mínimo 50 caracteres)."
+            required
+          />
         </div>
 
         <div className="auth-form__group">

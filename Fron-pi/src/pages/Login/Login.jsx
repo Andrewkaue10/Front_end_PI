@@ -1,7 +1,7 @@
 import { api, saveSession } from "../../lib/api";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "../../styles/forms.css";
 import "./Login.css";
 
@@ -9,6 +9,7 @@ function Login() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,6 +79,12 @@ function Login() {
               Use o e-mail e a senha da sua conta Nexhub.
             </p>
 
+            {location.state?.registrationNotice && (
+              <div className="form-success" role="status">
+                {location.state.registrationNotice}
+              </div>
+            )}
+
             <div className="auth-form__field">
               <label htmlFor="email">E-mail</label>
               <input
@@ -125,7 +132,10 @@ function Login() {
             >
               {loading ? (
                 <>
-                  <span className="auth-form__submit-spinner" aria-hidden="true" />
+                  <span
+                    className="auth-form__submit-spinner"
+                    aria-hidden="true"
+                  />
                   Entrando...
                 </>
               ) : (

@@ -1,4 +1,4 @@
-import { api, saveSession } from "../../lib/api";
+import { api } from "../../lib/api";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -26,6 +26,7 @@ const LABELS = {
   email: "E-mail profissional",
   senha: "Senha",
   confirmarSenha: "Confirmar senha",
+  bio: "Apresentação profissional",
   telefone: "Telefone",
 };
 
@@ -49,6 +50,7 @@ function SignupInvestor() {
       email: form.get("email"),
       senha: form.get("senha"),
       confirmarSenha: form.get("confirmarSenha"),
+      bio: form.get("bio"),
       telefone: form.get("telefone"),
     };
 
@@ -62,6 +64,12 @@ function SignupInvestor() {
 
     if (faltando.length > 0) {
       setError(`Preencha: ${faltando.join(", ")}.`);
+      return;
+    }
+    if (campos.bio.trim().length < 50) {
+      setError(
+        "A apresentação profissional deve ter pelo menos 50 caracteres.",
+      );
       return;
     }
 
@@ -83,6 +91,7 @@ function SignupInvestor() {
         body: {
           ...campos,
           role,
+          bio: campos.bio,
           setores,
           ...(role !== "MENTOR" ? { tipo, ticket } : {}),
           fundo: form.get("fundo") || "",
@@ -93,8 +102,7 @@ function SignupInvestor() {
           termos: true,
         },
       });
-      saveSession(result.access_token);
-      navigate("/feed");
+      navigate("/login", { state: { registrationNotice: result.message } });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -256,6 +264,18 @@ function SignupInvestor() {
             />
           </div>
 
+          <div className="auth-form__field">
+            <label htmlFor="bio">Apresentação profissional</label>
+            <textarea
+              id="bio"
+              name="bio"
+              minLength={50}
+              maxLength={2000}
+              placeholder="Conte sobre sua experiência e como pode contribuir com startups (mínimo 50 caracteres)."
+              required
+            />
+          </div>
+
           <div className="auth-form__group">
             <span className="auth-form__group-label">Tipo de investidor</span>
             <PillGroup options={TIPOS} value={tipo} onChange={setTipo} />
@@ -319,7 +339,10 @@ function SignupInvestor() {
           >
             {loading ? (
               <>
-                <span className="auth-form__submit-spinner" aria-hidden="true" />
+                <span
+                  className="auth-form__submit-spinner"
+                  aria-hidden="true"
+                />
                 Criando conta...
               </>
             ) : (

@@ -29,7 +29,8 @@
   font-weight: 600;
 }
 
-.auth-form__field input {
+.auth-form__field input,
+.auth-form__field textarea {
   height: 48px;
   border-radius: 10px;
   border: 1.3px solid var(--color-border);
@@ -44,16 +45,26 @@
     transform 160ms ease;
 }
 
-.auth-form__field input:hover {
+.auth-form__field textarea {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 16px;
+  resize: vertical;
+}
+
+.auth-form__field input:hover,
+.auth-form__field textarea:hover {
   border-color: rgba(var(--color-accent-rgb), 0.55);
 }
 
-.auth-form__field input:focus {
+.auth-form__field input:focus,
+.auth-form__field textarea:focus {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 4px rgba(var(--color-accent-rgb), 0.11);
 }
 
-.auth-form__field input::placeholder {
+.auth-form__field input::placeholder,
+.auth-form__field textarea::placeholder {
   color: #a6a7b0;
 }
 
@@ -309,6 +320,18 @@
 
 .form-alert::before {
   font-size: 14px;
+}
+
+.form-success {
+  background: #e8f7ef;
+  color: #176b43;
+  border: 1px solid #b6e4c9;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  line-height: 1.5;
 }
 
 .social-icon {

@@ -43,8 +43,27 @@ export const authenticateJWT: RequestHandler = async (req, _res, next) => {
   } catch {
     throw new HttpError(401, "Sessão inválida ou expirada.");
   }
-  const user = await db.user.findUnique({ where: { id: payload.sub! } });
-  if (!user?.active || user.tokenVersion !== payload.ver)
+  const user = await db.user.findUnique({
+    where: { id: payload.sub! },
+    include: {
+      startup: { select: { status: true } },
+      investor: { select: { status: true } },
+    },
+  });
+  const profileApproved = Boolean(
+    user &&
+    (user.role === "ADMIN" ||
+      (user.role === "STARTUP" && user.startup?.status === "APPROVED") ||
+      (["INVESTOR", "MENTOR", "BOTH"].includes(user.role) &&
+        user.investor?.status === "APPROVED")),
+  );
+  if (
+    !user ||
+    !user.active ||
+    user.approvalStatus !== "APPROVED" ||
+    !profileApproved ||
+    user.tokenVersion !== payload.ver
+  )
     throw new HttpError(401, "Sessão inválida ou expirada.");
   req.user = { userId: user.id, role: user.role, email: user.email };
   next();

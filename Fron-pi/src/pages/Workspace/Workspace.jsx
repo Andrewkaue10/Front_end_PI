@@ -1,6 +1,7 @@
 import SocialFeed from "../../components/SocialFeed";
 import { Fragment } from "react";
 import AreaShell from "../../components/AreaShell/AreaShell";
+import AdminPanel from "../Admin/AdminPanel";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, token } from "../../lib/api";
@@ -38,8 +39,6 @@ export default function Workspace() {
     [connections, setConnections] = useState([]),
     [meetings, setMeetings] = useState([]),
     [notifications, setNotifications] = useState([]),
-    [pending, setPending] = useState(null),
-    [metrics, setMetrics] = useState(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
@@ -50,6 +49,7 @@ export default function Workspace() {
   const load = useCallback(async () => {
     const u = await api("/auth/me");
     setMe(u);
+    if (u.role === "ADMIN") return;
     const [c, m, n] = await Promise.all([
       api(`/connections?page=${page}`),
       api(`/meetings?page=${page}`),
@@ -58,14 +58,6 @@ export default function Workspace() {
     setConnections(c.items);
     setMeetings(m.items);
     setNotifications(n.items);
-    if (u.role === "ADMIN") {
-      const [p, k] = await Promise.all([
-        api(`/admin/profiles?page=${page}`),
-        api("/admin/metrics"),
-      ]);
-      setPending(p);
-      setMetrics(k);
-    }
   }, [page]);
   useEffect(() => {
     if (!token()) {
@@ -77,11 +69,11 @@ export default function Workspace() {
     load().catch((e) => setError(e.message));
   }, [load, navigate]);
   useEffect(() => {
-    if (id && ["startups", "investors"].includes(kind))
+    if (me?.role !== "ADMIN" && id && ["startups", "investors"].includes(kind))
       api(`/${kind}/${id}`)
         .then(setDetail)
         .catch((e) => setError(e.message));
-  }, [kind, id]);
+  }, [kind, id, me?.role]);
   async function chat(cid, p = 1) {
     const d = await api(`/connections/${cid}/messages?page=${p}`);
     setSelected(cid);
@@ -138,6 +130,7 @@ export default function Workspace() {
     );
   }
   const own = me?.startup || me?.investor;
+  if (me?.role === "ADMIN") return <AdminPanel me={me} />;
   const Shell = me && me.role !== "ADMIN" ? AreaShell : Fragment;
   return (
     <Shell>
@@ -172,7 +165,6 @@ export default function Workspace() {
               <a href="#conexoes">Conexões e mensagens</a>
               <a href="#agenda">Agenda</a>
               <a href="#avisos">Notificações</a>
-              {pending && <a href="#admin">Administração</a>}
             </nav>
           )}
         </header>
@@ -685,76 +677,8 @@ export default function Workspace() {
                 </p>
               ))}
             </section>
-            {pending && (
-              <section id="admin">
-                <h2>Administração</h2>
-                {metrics && (
-                  <p>
-                    Matches: {metrics.matches} · Conversas:{" "}
-                    {metrics.conversations} · Reuniões confirmadas/concluídas:{" "}
-                    {metrics.meetings}
-                  </p>
-                )}
-                {[
-                  ["startup", pending.startups],
-                  ["investor", pending.investors],
-                ].flatMap(([k, rows]) =>
-                  rows.map((p) => (
-                    <article key={p.id}>
-                      <h3>{p.name}</h3>
-                      <p>
-                        {p.description ||
-                          p.bio ||
-                          "Apresentação ainda não preenchida."}
-                      </p>
-                      <Link
-                        to={`/painel?kind=${k === "startup" ? "startups" : "investors"}&id=${p.id}`}
-                      >
-                        Inspecionar perfil
-                      </Link>
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const f = new FormData(e.currentTarget);
-                          act(() =>
-                            api(`/admin/profiles/${k}/${p.id}`, {
-                              method: "PATCH",
-                              body: {
-                                status: f.get("status"),
-                                reason: f.get("reason"),
-                              },
-                            }),
-                          );
-                        }}
-                      >
-                        <label>
-                          Decisão
-                          <select name="status">
-                            <option value="APPROVED">Aprovar</option>
-                            <option value="REJECTED">Reprovar</option>
-                          </select>
-                        </label>
-                        <label>
-                          Justificativa
-                          <input
-                            name="reason"
-                            minLength={10}
-                            maxLength={1000}
-                            required
-                          />
-                        </label>
-                        <button disabled={busy}>Registrar análise</button>
-                      </form>
-                    </article>
-                  )),
-                )}
-              </section>
-            )}
             <footer>
-              <p>
-                Página {page} das listas de conexões, agenda, avisos e
-                moderação.
-              </p>
+              <p>Página {page} das listas de conexões, agenda e avisos.</p>
               <button
                 disabled={page === 1 || busy}
                 onClick={() => setPage((p) => p - 1)}
@@ -766,10 +690,7 @@ export default function Workspace() {
                   busy ||
                   (connections.length < 20 &&
                     meetings.length < 20 &&
-                    notifications.length < 20 &&
-                    (!pending ||
-                      (pending.startups.length < 20 &&
-                        pending.investors.length < 20)))
+                    notifications.length < 20)
                 }
                 onClick={() => setPage((p) => p + 1)}
               >

@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "admin:promote": "tsx scripts/promote-admin.ts",
     "db:check": "tsx scripts/check-db.ts",
     "test:alia": "tsx --test tests/alia*.test.ts",
     "evaluate:alia": "tsx scripts/evaluate-alia.ts"

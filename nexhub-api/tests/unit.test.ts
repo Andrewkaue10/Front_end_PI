@@ -80,6 +80,43 @@ test("cadastro não pode promover usuário a administrador", () => {
   });
   assert.equal(parsed.success, false);
 });
+test("cadastro exige apresentação revisável para startup e investidor", () => {
+  const base = {
+    nome: "Pessoa Teste",
+    email: "pessoa@example.com",
+    senha: "Senha12345",
+    confirmarSenha: "Senha12345",
+    telefone: "81999999999",
+    termos: true,
+    setores: ["SaaS"],
+  };
+  const startup = {
+    ...base,
+    role: "STARTUP",
+    startup: "Startup teste",
+    estagio: "MVP",
+    captacao: "Até R$500k",
+    description:
+      "Apresentação com contexto suficiente para a equipe analisar o negócio.",
+  };
+  const investor = {
+    ...base,
+    role: "INVESTOR",
+    tipo: "Anjo",
+    ticket: "Até R$50k",
+    bio: "Apresentação com experiência profissional e foco de investimento.",
+  };
+  assert.equal(registerSchema.safeParse(startup).success, true);
+  assert.equal(registerSchema.safeParse(investor).success, true);
+  assert.equal(
+    registerSchema.safeParse({ ...startup, description: "Curto" }).success,
+    false,
+  );
+  assert.equal(
+    registerSchema.safeParse({ ...investor, bio: undefined }).success,
+    false,
+  );
+});
 test("senha bcrypt respeita limite em bytes também em UTF-8", () => {
   assert.equal(password.safeParse("á".repeat(40)).success, false);
 });
