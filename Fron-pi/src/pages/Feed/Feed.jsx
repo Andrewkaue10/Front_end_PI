@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Bell,
   BriefcaseBusiness,
+  CreditCard,
   Heart,
   Home,
   Mail,
@@ -280,6 +281,10 @@ export default function Feed() {
           <Link to="/configuracoes">
             <Settings size={16} />
             <span>Configurações</span>
+          </Link>
+          <Link to="/planos">
+            <CreditCard size={16} />
+            <span>Planos</span>
           </Link>
         </nav>
         <div className="investor-account">

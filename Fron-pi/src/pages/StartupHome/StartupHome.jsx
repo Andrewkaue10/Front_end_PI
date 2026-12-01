@@ -5,6 +5,7 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarDays,
+  CreditCard,
   Home,
   Mail,
   Newspaper,
@@ -251,6 +252,10 @@ export default function StartupHome() {
           <Link to="/configuracoes">
             <Settings size={16} />
             <span>Configurações</span>
+          </Link>
+          <Link to="/planos">
+            <CreditCard size={16} />
+            <span>Planos</span>
           </Link>
         </nav>
         <div className="startup-account">
