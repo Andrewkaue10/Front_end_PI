@@ -86,7 +86,7 @@ Antes de publicar o novo fluxo, aplique `202611300001_account_approval` com
 `npm run db:migrate`; contas existentes recebem status aprovado para manter o acesso.
 
 As rotas não habilitam automaticamente envio de e-mail, processamento A.L.I.A.,
-execução de exclusão agendada, sessões por dispositivo, 2FA, anexos ou pagamentos.
+execução de exclusão agendada, sessões por dispositivo, 2FA ou anexos.
 Veja [a documentação consolidada](../docs/IMPLEMENTACOES_2026-11-19.md) para contratos,
 restrições e dependências.
 
@@ -108,8 +108,15 @@ rejeita eventos Live e sincroniza os eventos
 `customer.subscription.created`, `customer.subscription.updated` e
 `customer.subscription.deleted`. Configure somente esses eventos no Stripe.
 Para associar a assinatura à conta, o objeto de assinatura precisa ter o UUID do
-usuário em `metadata.userId`; a criação do Checkout ainda precisa ser implementada
-para preencher esses metadados. O webhook não inicia cobranças sozinho.
+usuário em `metadata.userId`. O webhook não inicia cobranças sozinho; a sessão de
+pagamento é criada pela rota de Checkout abaixo.
+
+Com `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` e `APP_URL` configurados, a rota
+autenticada `POST /api/billing/checkout` cria uma sessão recorrente para o usuário
+atual; o frontend a disponibiliza em **Configurações → Conta → Assinatura**.
+`GET /api/billing/subscription` retorna o status sincronizado pelo webhook. O
+Checkout usa somente o preço configurado no backend e grava o UUID do usuário
+nos metadados da sessão e da assinatura.
 
 ## Guia da equipe
 

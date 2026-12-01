@@ -663,6 +663,39 @@
   margin: 2px 0 0;
   font-size: 9px;
 }
+.settings-billing {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.settings-billing__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  border: 1px solid var(--area-line);
+  border-radius: 10px;
+  background: #f8faff;
+  padding: 14px;
+}
+.settings-billing__summary > span {
+  color: var(--area-muted);
+}
+.settings-billing__summary > strong {
+  text-align: right;
+}
+.settings-billing__summary .settings-billing__cancel {
+  grid-column: 1 / -1;
+  color: var(--area-muted);
+}
+.settings-billing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-billing__actions .area-button {
+  margin: 0;
+}
 .shared-settings__password {
   margin-top: 10px;
 }

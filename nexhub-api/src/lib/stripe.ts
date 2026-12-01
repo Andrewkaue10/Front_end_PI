@@ -27,3 +27,39 @@ export function getStripePriceId(): string {
   }
   return priceId;
 }
+
+export function getStripeCheckoutReturnUrls() {
+  const rawOrigin =
+    process.env.APP_URL?.trim() ||
+    process.env.FRONTEND_ORIGIN?.split(",")[0]?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "http://localhost:5173" : "");
+  if (!rawOrigin) {
+    throw new HttpError(503, "Configure APP_URL para o retorno do Checkout.");
+  }
+
+  let frontend: URL;
+  try {
+    frontend = new URL(rawOrigin);
+  } catch {
+    throw new HttpError(503, "APP_URL precisa ser uma URL válida.");
+  }
+  const localHttp =
+    process.env.NODE_ENV !== "production" &&
+    frontend.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(frontend.hostname);
+  if (
+    (frontend.protocol !== "https:" && !localHttp) ||
+    frontend.username ||
+    frontend.password
+  ) {
+    throw new HttpError(503, "APP_URL precisa usar HTTPS.");
+  }
+
+  const success = new URL("/configuracoes", frontend.origin);
+  success.searchParams.set("tab", "account");
+  success.searchParams.set("checkout", "success");
+  const cancel = new URL("/configuracoes", frontend.origin);
+  cancel.searchParams.set("tab", "account");
+  cancel.searchParams.set("checkout", "cancel");
+  return { successUrl: success.toString(), cancelUrl: cancel.toString() };
+}

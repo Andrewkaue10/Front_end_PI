@@ -5,6 +5,25 @@ import AreaShell from "../../components/AreaShell/AreaShell";
 import { api } from "../../lib/api";
 import "./SharedPages.css";
 
+const subscriptionStatusLabels = {
+  active: "Ativa",
+  trialing: "Em período de teste",
+  past_due: "Pagamento pendente",
+  unpaid: "Pagamento não realizado",
+  incomplete: "Aguardando pagamento",
+  incomplete_expired: "Checkout expirado",
+  canceled: "Cancelada",
+  paused: "Pausada",
+};
+const checkoutBlockedStatuses = new Set([
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "incomplete",
+  "paused",
+]);
+
 export default function SharedSettings() {
   return <AreaShell>{(me) => <SettingsForm key={me.id} me={me} />}</AreaShell>;
 }
@@ -61,6 +80,12 @@ function SettingsForm({ me }) {
     profileAnalysisEnabled: false,
   });
   const [deletionReason, setDeletionReason] = useState("");
+  const [subscription, setSubscription] = useState(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionError, setSubscriptionError] = useState("");
+  const [checkoutStarting, setCheckoutStarting] = useState(false);
+  const subscriptionStatus = subscription?.status?.toLowerCase() || "";
+  const checkoutBlocked = checkoutBlockedStatuses.has(subscriptionStatus);
 
   useEffect(() => {
     let alive = true;
@@ -77,8 +102,56 @@ function SettingsForm({ me }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (tab !== "account") return;
+    let alive = true;
+    api("/billing/subscription")
+      .then((data) => {
+        if (!alive) return;
+        setSubscription(data.subscription || null);
+        setSubscriptionError("");
+      })
+      .catch((e) => {
+        if (alive) setSubscriptionError(e.message);
+      })
+      .finally(() => {
+        if (alive) setSubscriptionLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tab]);
+
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function refreshSubscription() {
+    setSubscriptionLoading(true);
+    setSubscriptionError("");
+    try {
+      const data = await api("/billing/subscription");
+      setSubscription(data.subscription || null);
+    } catch (e) {
+      setSubscriptionError(e.message);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  }
+
+  async function startCheckout() {
+    setCheckoutStarting(true);
+    setSubscriptionError("");
+    try {
+      const checkout = await api("/billing/checkout", { method: "POST" });
+      if (typeof checkout?.url !== "string") {
+        throw new Error("O Stripe não retornou o endereço do Checkout.");
+      }
+      window.location.assign(checkout.url);
+    } catch (e) {
+      setSubscriptionError(e.message);
+      setCheckoutStarting(false);
+    }
   }
 
   async function saveAccount(e) {
@@ -390,6 +463,89 @@ function SettingsForm({ me }) {
             {saving ? "Salvando…" : "Salvar alterações"}
           </button>
         </form>
+
+        <section
+          hidden={tab !== "account"}
+          className="shared-settings__card settings-billing"
+          aria-labelledby="settings-billing-title"
+        >
+          <h2 id="settings-billing-title">Assinatura</h2>
+          <p className="shared-settings__status">
+            Gerencie seu plano recorrente com segurança pelo Stripe.
+          </p>
+          {params.get("checkout") === "success" && (
+            <p className="area-notice" role="status">
+              Checkout concluído. A confirmação pode levar alguns instantes;
+              atualize o status abaixo.
+            </p>
+          )}
+          {params.get("checkout") === "cancel" && (
+            <p className="area-notice" role="status">
+              Checkout cancelado. Nenhuma assinatura foi iniciada.
+            </p>
+          )}
+          {subscriptionError && (
+            <p className="area-alert" role="alert">
+              {subscriptionError}
+            </p>
+          )}
+          <div className="settings-billing__summary" aria-live="polite">
+            <span>Status</span>
+            <strong>
+              {subscriptionLoading
+                ? "Carregando…"
+                : subscription
+                  ? subscriptionStatusLabels[subscriptionStatus] ||
+                    subscription.status
+                  : "Sem assinatura"}
+            </strong>
+            {subscription?.currentPeriodEnd && (
+              <>
+                <span>Período atual até</span>
+                <strong>
+                  {new Date(subscription.currentPeriodEnd).toLocaleDateString(
+                    "pt-BR",
+                  )}
+                </strong>
+              </>
+            )}
+            {subscription?.cancelAtPeriodEnd && (
+              <span className="settings-billing__cancel">
+                Cancelamento agendado para o fim do período.
+              </span>
+            )}
+          </div>
+          {checkoutBlocked && (
+            <p className="shared-settings__status">
+              Já existe uma assinatura em andamento nesta conta. Não inicie
+              outro Checkout.
+            </p>
+          )}
+          <div className="settings-billing__actions">
+            <button
+              className="area-button"
+              type="button"
+              disabled={
+                subscriptionLoading || checkoutBlocked || checkoutStarting
+              }
+              onClick={startCheckout}
+            >
+              {checkoutStarting
+                ? "Abrindo Checkout…"
+                : checkoutBlocked
+                  ? "Assinatura em andamento"
+                  : "Assinar com Stripe"}
+            </button>
+            <button
+              className="area-button secondary"
+              type="button"
+              disabled={subscriptionLoading}
+              onClick={refreshSubscription}
+            >
+              Atualizar status
+            </button>
+          </div>
+        </section>
 
         <div className="shared-settings__aside">
           <section hidden={tab !== "account"} className="shared-settings__card">

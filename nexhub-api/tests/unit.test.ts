@@ -4,6 +4,7 @@ import express from "express";
 import request from "supertest";
 import Stripe from "stripe";
 import { calculateMatch } from "../src/domain/matchmaking";
+import { buildStripeCheckoutParams } from "../src/lib/stripe-checkout";
 import { createStripeWebhookRouter } from "../src/routes/stripe-webhook";
 import {
   registerSchema,
@@ -279,4 +280,27 @@ test("webhook Stripe encaminha atualizações de assinatura ao sincronizador", a
 
   assert.equal(response.status, 200);
   assert.deepEqual(subscriptionIds, ["sub_test"]);
+});
+test("Checkout Stripe vincula a sessão e a assinatura ao usuário autenticado", () => {
+  const params = buildStripeCheckoutParams(
+    { id: "8a23d1f6-8a09-4ac4-83d6-c602c5e174f5", email: "user@example.com" },
+    "price_test_monthly",
+    {
+      successUrl:
+        "https://nexhub-alpha.vercel.app/configuracoes?checkout=success",
+      cancelUrl:
+        "https://nexhub-alpha.vercel.app/configuracoes?checkout=cancel",
+    },
+  );
+
+  assert.equal(params.mode, "subscription");
+  assert.equal(params.line_items?.[0].price, "price_test_monthly");
+  assert.equal(
+    params.client_reference_id,
+    "8a23d1f6-8a09-4ac4-83d6-c602c5e174f5",
+  );
+  assert.equal(
+    params.subscription_data?.metadata?.userId,
+    "8a23d1f6-8a09-4ac4-83d6-c602c5e174f5",
+  );
 });

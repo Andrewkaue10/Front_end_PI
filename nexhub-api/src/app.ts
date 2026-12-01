@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { authRoutes } from "./routes/auth";
+import { billing } from "./routes/billing";
 import { profiles } from "./routes/profiles";
 import { interactions } from "./routes/interactions";
 import { admin } from "./routes/admin";
@@ -69,6 +70,7 @@ app.get("/api/catalog", (_req, res) =>
   }),
 );
 app.use("/api/auth", authRoutes);
+app.use("/api/billing", authenticateJWT, billing);
 app.use(
   "/api",
   authenticateJWT,
