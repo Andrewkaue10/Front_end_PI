@@ -83,7 +83,10 @@ export default function SocialFeed({
         <p className="social-empty">Nenhuma publicação disponível ainda.</p>
       ) : (
         data.items.map((post) => (
-          <PostCard key={post.id} post={post} reload={load} />
+          <PostCard
+            key={`${post.id}:${post.liked}:${post.likesCount}:${post.reposted}:${post.repostsCount}:${post.commentsCount}`}
+            post={post}
+          />
         ))
       )}
       <div className="social-pagination">
@@ -104,15 +107,22 @@ export default function SocialFeed({
     </section>
   );
 }
-function PostCard({ post, reload }) {
+function PostCard({ post }) {
   const [open, setOpen] = useState(false),
     [comments, setComments] = useState([]),
     [total, setTotal] = useState(0),
     [page, setPage] = useState(1),
     [text, setText] = useState(""),
-    [busy, setBusy] = useState(false),
+    [pending, setPending] = useState({ like: false, repost: false, comment: false }),
     [error, setError] = useState(""),
-    [reading, setReading] = useState(false);
+    [reading, setReading] = useState(false),
+    [interaction, setInteraction] = useState(() => ({
+      liked: Boolean(post.liked),
+      likesCount: post.likesCount || 0,
+      reposted: Boolean(post.reposted),
+      repostsCount: post.repostsCount || 0,
+      commentsCount: post.commentsCount || 0,
+    }));
   async function readComments(next = 1) {
     setReading(true);
     try {
@@ -134,37 +144,73 @@ function PostCard({ post, reload }) {
     }
   }
   async function react(type, active) {
-    if (busy) return;
-    setBusy(true);
+    if (pending[type]) return;
+    const nextActive = !active;
+    const countKey = type === "like" ? "likesCount" : "repostsCount";
+    const activeKey = type === "like" ? "liked" : "reposted";
+    setInteraction((current) => ({
+      ...current,
+      [activeKey]: nextActive,
+      [countKey]: current[countKey] + (nextActive ? 1 : -1),
+    }));
+    setPending((current) => ({ ...current, [type]: true }));
     setError("");
     try {
       await api(`/posts/${post.id}/${type}`, {
-        method: active ? "DELETE" : "POST",
+        method: nextActive ? "POST" : "DELETE",
       });
-      await reload();
     } catch (e) {
+      setInteraction((current) => ({
+        ...current,
+        [activeKey]: active,
+        [countKey]: current[countKey] + (active ? 1 : -1),
+      }));
       setError(e.message);
     } finally {
-      setBusy(false);
+      setPending((current) => ({ ...current, [type]: false }));
     }
   }
   async function submit(e) {
     e.preventDefault();
-    if (busy || !text.trim()) return;
-    setBusy(true);
+    const commentText = text.trim();
+    if (pending.comment || !commentText) return;
+    const optimisticId = `pending-${Date.now()}`;
+    const optimisticComment = {
+      id: optimisticId,
+      text: commentText,
+      user: { name: "Você" },
+      createdAt: new Date().toISOString(),
+    };
+    setComments((current) => [...current, optimisticComment]);
+    setTotal((current) => current + 1);
+    setInteraction((current) => ({
+      ...current,
+      commentsCount: current.commentsCount + 1,
+    }));
+    setText("");
+    setPending((current) => ({ ...current, comment: true }));
     setError("");
     try {
-      await api(`/posts/${post.id}/comments`, {
+      const comment = await api(`/posts/${post.id}/comments`, {
         method: "POST",
-        body: { text: text.trim() },
+        body: { text: commentText },
       });
-      setText("");
-      await readComments(Math.ceil((total + 1) / 10));
-      await reload();
+      setComments((current) =>
+        current.map((item) => (item.id === optimisticId ? comment : item)),
+      );
     } catch (e) {
+      setComments((current) =>
+        current.filter((item) => item.id !== optimisticId),
+      );
+      setTotal((current) => current - 1);
+      setInteraction((current) => ({
+        ...current,
+        commentsCount: current.commentsCount - 1,
+      }));
+      setText(commentText);
       setError(e.message);
     } finally {
-      setBusy(false);
+      setPending((current) => ({ ...current, comment: false }));
     }
   }
   return (
@@ -203,24 +249,32 @@ function PostCard({ post, reload }) {
       </div>
       <div className="social-actions">
         <button
-          aria-pressed={post.liked}
-          disabled={busy}
-          onClick={() => react("like", post.liked)}
+          className="social-action-like"
+          aria-pressed={interaction.liked}
+          disabled={pending.like}
+          onClick={() => react("like", interaction.liked)}
         >
           <Heart size={18} />
-          {post.likesCount} curtidas
-        </button>
-        <button aria-expanded={open} onClick={toggle}>
-          <MessageCircle size={18} />
-          {post.commentsCount} comentários
+          {interaction.likesCount} curtidas
         </button>
         <button
-          aria-pressed={post.reposted}
-          disabled={busy}
-          onClick={() => react("repost", post.reposted)}
+          className={
+            open ? "social-action-comment is-open" : "social-action-comment"
+          }
+          aria-expanded={open}
+          onClick={toggle}
+        >
+          <MessageCircle size={18} />
+          {interaction.commentsCount} comentários
+        </button>
+        <button
+          className="social-action-repost"
+          aria-pressed={interaction.reposted}
+          disabled={pending.repost}
+          onClick={() => react("repost", interaction.reposted)}
         >
           <Repeat2 size={18} />
-          {post.repostsCount} reposts
+          {interaction.repostsCount} reposts
         </button>
       </div>
       {error && (
@@ -271,8 +325,8 @@ function PostCard({ post, reload }) {
                 placeholder="Participe da conversa…"
               />
             </label>
-            <button disabled={busy || !text.trim()}>
-              {busy ? "Enviando…" : "Comentar"}
+            <button disabled={pending.comment || !text.trim()}>
+              {pending.comment ? "Enviando…" : "Comentar"}
             </button>
           </form>
         </div>

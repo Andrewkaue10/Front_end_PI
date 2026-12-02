@@ -20,17 +20,30 @@
 }
 .social-feed button {
   border: 1px solid #dfe6f1;
-  border-radius: 10px;
+  border-radius: 999px;
   padding: 10px 14px;
   background: white;
   color: #24416c;
   font-size: 13px;
   cursor: pointer;
   min-height: 42px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
 }
 .social-feed button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.social-feed button:not(:disabled):active {
+  transform: scale(0.97);
+}
+.social-feed button:not(:disabled):hover {
+  border-color: #c7d4e8;
+  box-shadow: 0 3px 10px rgb(34 65 108 / 8%);
 }
 .social-feed button:focus-visible {
   outline: 3px solid #789aff;
@@ -101,16 +114,42 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-inline: 16px;
 }
-.social-actions button[aria-pressed="true"] {
-  background: #edf2ff;
-  color: #2458e5;
-  border-color: #aec3ff;
+.social-actions button svg {
+  flex: 0 0 auto;
+  transition:
+    color 180ms ease,
+    fill 180ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.social-actions .social-action-like[aria-pressed="true"] {
+  background: #fff0f2;
+  color: #e33d59;
+  border-color: #ffc4cf;
+}
+.social-actions .social-action-like[aria-pressed="true"] svg {
+  fill: currentColor;
+  transform: scale(1.12);
+}
+.social-actions .social-action-repost[aria-pressed="true"] {
+  background: #eaf8ef;
+  color: #168b4b;
+  border-color: #b8e4c8;
+}
+.social-actions .social-action-repost[aria-pressed="true"] svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+.social-actions .social-action-comment.is-open {
+  background: #eef3ff;
+  color: #315de8;
+  border-color: #c4d2ff;
 }
 .social-comments {
   border-top: 1px solid #e5ebf4;
   margin-top: 20px;
   padding-top: 20px;
+  animation: social-comments-in 220ms ease-out both;
 }
 .social-comment {
   background: #f5f7fb;
@@ -147,11 +186,24 @@
   font: inherit;
   resize: vertical;
   box-sizing: border-box;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.social-comments textarea:focus {
+  outline: none;
+  border-color: #789aff;
+  box-shadow: 0 0 0 3px rgb(120 154 255 / 18%);
 }
 .social-comments form > button {
   justify-self: end;
   background: #315de8;
   color: white;
+  border-color: #315de8;
+}
+.social-comments form > button:not(:disabled):hover {
+  background: #244bd0;
+  border-color: #244bd0;
 }
 .social-pagination {
   display: flex;
@@ -187,6 +239,25 @@
   background: transparent;
   padding: 0;
   margin-top: 28px;
+}
+@keyframes social-comments-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .social-feed button,
+  .social-actions button svg,
+  .social-comments textarea,
+  .social-comments {
+    transition: none;
+    animation: none;
+  }
 }
 @media (max-width: 600px) {
   .social-feed .social-post {
