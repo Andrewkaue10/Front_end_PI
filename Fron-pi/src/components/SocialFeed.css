@@ -114,7 +114,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-inline: 16px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+.social-actions button:not(:disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 .social-actions button svg {
   flex: 0 0 auto;
@@ -124,26 +134,26 @@
     transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .social-actions .social-action-like[aria-pressed="true"] {
-  background: #fff0f2;
+  background: transparent;
   color: #e33d59;
-  border-color: #ffc4cf;
+  border-color: transparent;
 }
 .social-actions .social-action-like[aria-pressed="true"] svg {
   fill: currentColor;
   transform: scale(1.12);
 }
 .social-actions .social-action-repost[aria-pressed="true"] {
-  background: #eaf8ef;
+  background: transparent;
   color: #168b4b;
-  border-color: #b8e4c8;
+  border-color: transparent;
 }
 .social-actions .social-action-repost[aria-pressed="true"] svg {
   transform: rotate(-12deg) scale(1.08);
 }
 .social-actions .social-action-comment.is-open {
-  background: #eef3ff;
+  background: transparent;
   color: #315de8;
-  border-color: #c4d2ff;
+  border-color: transparent;
 }
 .social-comments {
   border-top: 1px solid #e5ebf4;
