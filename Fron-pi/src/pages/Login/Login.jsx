@@ -38,12 +38,20 @@ function Login() {
       });
       saveSession(result.access_token, remember);
       const role = result.user?.role;
+      const requestedPath = new URLSearchParams(location.search).get(
+        "redirect",
+      );
+      const redirect =
+        requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+          ? requestedPath
+          : null;
       navigate(
-        role === "STARTUP"
-          ? "/startup"
-          : role === "INVESTOR" || role === "MENTOR" || role === "BOTH"
-            ? "/feed"
-            : "/painel",
+        redirect ||
+          (role === "STARTUP"
+            ? "/startup"
+            : role === "INVESTOR" || role === "MENTOR" || role === "BOTH"
+              ? "/feed"
+              : "/painel"),
       );
     } catch (err) {
       setError(err.message);

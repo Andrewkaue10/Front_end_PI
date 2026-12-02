@@ -373,7 +373,22 @@ export default function SharedMessages() {
                                       ? selected.investor?.name
                                       : selected.startup?.name) || "Contato"}
                               </strong>
-                              <p>{message.text}</p>
+                              {/^PUBLICATION:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
+                                message.text,
+                              ) ? (
+                                <p>
+                                  Compartilhou uma publicação.{" "}
+                                  <Link
+                                    to={`/feed?post=${message.text.slice(
+                                      "PUBLICATION:".length,
+                                    )}`}
+                                  >
+                                    Ver publicação
+                                  </Link>
+                                </p>
+                              ) : (
+                                <p>{message.text}</p>
+                              )}
                               <small>
                                 {new Date(message.createdAt).toLocaleString(
                                   "pt-BR",

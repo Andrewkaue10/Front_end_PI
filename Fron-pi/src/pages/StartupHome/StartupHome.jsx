@@ -1,7 +1,7 @@
 import SocialFeed from "../../components/SocialFeed";
 import ProBadge from "../../components/ProBadge";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   BriefcaseBusiness,
@@ -48,6 +48,7 @@ function visibleList(values) {
 
 export default function StartupHome() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [me, setMe] = useState(null);
   const [investors, setInvestors] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
@@ -60,7 +61,10 @@ export default function StartupHome() {
 
   useEffect(() => {
     if (!token()) {
-      navigate("/login", { replace: true });
+      const redirect = `${location.pathname}${location.search}`;
+      navigate(`/login?redirect=${encodeURIComponent(redirect)}`, {
+        replace: true,
+      });
       return;
     }
     api("/auth/me")
@@ -68,7 +72,7 @@ export default function StartupHome() {
         if (current.role !== "STARTUP") {
           navigate(
             ["INVESTOR", "MENTOR", "BOTH"].includes(current.role)
-              ? "/feed"
+              ? `/feed${location.search}`
               : "/painel",
             { replace: true },
           );
@@ -77,7 +81,7 @@ export default function StartupHome() {
         setMe(current);
       })
       .catch((e) => setError(e.message));
-  }, [navigate]);
+  }, [navigate, location.pathname, location.search]);
 
   useEffect(() => {
     if (!me?.startup) return;

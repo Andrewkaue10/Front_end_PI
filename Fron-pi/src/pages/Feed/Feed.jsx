@@ -1,7 +1,7 @@
 import SocialFeed from "../../components/SocialFeed";
 import ProBadge from "../../components/ProBadge";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   BriefcaseBusiness,
@@ -46,6 +46,7 @@ function initials(name) {
 
 export default function Feed() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [me, setMe] = useState(null);
   const [mode, setMode] = useState("all");
   const [q, setQ] = useState("");
@@ -60,19 +61,22 @@ export default function Feed() {
 
   useEffect(() => {
     if (!token()) {
-      navigate("/login");
+      const redirect = `${location.pathname}${location.search}`;
+      navigate(`/login?redirect=${encodeURIComponent(redirect)}`, {
+        replace: true,
+      });
       return;
     }
     api("/auth/me")
       .then((current) => {
         if (current.role === "STARTUP") {
-          navigate("/startup", { replace: true });
+          navigate(`/startup${location.search}`, { replace: true });
           return;
         }
         setMe(current);
       })
       .catch((e) => setError(e.message));
-  }, [navigate]);
+  }, [navigate, location.pathname, location.search]);
 
   useEffect(() => {
     if (!me) return;

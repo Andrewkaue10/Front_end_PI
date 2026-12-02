@@ -154,6 +154,11 @@
   margin: 0 0 4px;
   font-size: 9px;
 }
+.shared-messages__history article a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
 .shared-messages__history article small {
   font-size: 7px;
   opacity: 0.75;

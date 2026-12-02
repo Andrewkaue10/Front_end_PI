@@ -168,6 +168,24 @@ publications.get("/posts", async (req, res) => {
   });
 });
 
+publications.get("/posts/:id", async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const userId = req.user!.userId;
+  const post = await db.post.findFirst({
+    where: {
+      id,
+      status: "PUBLISHED",
+      author: {
+        status: "APPROVED",
+        owner: { active: true, isDemo: false },
+      },
+    },
+    include: postInclude(userId),
+  });
+  if (!post) throw new HttpError(404, "Publicação indisponível.");
+  res.json(postResponse(post, userId));
+});
+
 publications.post("/posts", async (req, res) => {
   const startup = await startupFor(req.user!.userId);
   const value = z
