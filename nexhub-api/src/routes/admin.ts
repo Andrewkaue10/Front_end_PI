@@ -670,13 +670,21 @@ admin.get("/metrics", async (_req, res) => {
       db.startup.count({
         where: {
           status: "APPROVED",
-          owner: { active: true, approvalStatus: "APPROVED" },
+          owner: {
+            active: true,
+            approvalStatus: "APPROVED",
+            isDemo: false,
+          },
         },
       }),
       db.investor.count({
         where: {
           status: "APPROVED",
-          owner: { active: true, approvalStatus: "APPROVED" },
+          owner: {
+            active: true,
+            approvalStatus: "APPROVED",
+            isDemo: false,
+          },
         },
       }),
     ]);
