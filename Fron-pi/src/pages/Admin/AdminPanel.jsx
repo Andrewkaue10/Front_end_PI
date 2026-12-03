@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import "./AdminPanel.css";
 
@@ -21,6 +21,7 @@ const roleOptions = [
   ["INVESTOR", "Investidor"],
   ["MENTOR", "Mentor"],
   ["BOTH", "Investidor e mentor"],
+  ["PROFESSIONAL", "Investidores e mentores"],
 ];
 const stages = ["Ideação", "MVP", "Tração", "Escala"];
 const fundingRanges = [
@@ -403,7 +404,7 @@ function EditAccountDialog({ account, onClose, onSave, busy, error }) {
   );
 }
 
-export default function AdminPanel({ me }) {
+export default function AdminPanel({ me, onLogout }) {
   const [tab, setTab] = useState("accounts");
   const [status, setStatus] = useState("PENDING");
   const [role, setRole] = useState("ALL");
@@ -416,6 +417,7 @@ export default function AdminPanel({ me }) {
   const [total, setTotal] = useState(0);
   const [metrics, setMetrics] = useState(null);
   const [editing, setEditing] = useState(null);
+  const accountsSectionRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -500,6 +502,44 @@ export default function AdminPanel({ me }) {
     );
   }
 
+  async function promoteAccount(e, account) {
+    e.preventDefault();
+    const reason = new FormData(e.currentTarget).get("reason");
+    if (
+      !window.confirm(
+        `Promover ${account.name} a administrador? A função atual será substituída, o perfil público será arquivado e a pessoa precisará entrar novamente.`,
+      )
+    )
+      return;
+    await runAction(
+      () =>
+        api(`/admin/accounts/${account.id}/admin`, {
+          method: "PATCH",
+          body: { reason },
+        }),
+      `${account.name} agora é administrador. A pessoa precisa entrar novamente.`,
+    );
+  }
+
+  async function archiveProfile(e, account) {
+    e.preventDefault();
+    const reason = new FormData(e.currentTarget).get("reason");
+    if (
+      !window.confirm(
+        `Arquivar o perfil de ${account.name}? Ele ficará oculto e sem acesso, mas os dados serão preservados e poderão ser restaurados.`,
+      )
+    )
+      return;
+    await runAction(
+      () =>
+        api(`/admin/accounts/${account.id}/archive`, {
+          method: "PATCH",
+          body: { reason },
+        }),
+      "Perfil arquivado. Os dados foram preservados e o acesso pode ser restaurado.",
+    );
+  }
+
   async function saveAccount(values) {
     const account = editing;
     await runAction(
@@ -540,6 +580,21 @@ export default function AdminPanel({ me }) {
     setSearch(query.trim());
   }
 
+  function openApprovedAccounts(nextRole) {
+    setTab("accounts");
+    setStatus("APPROVED");
+    setRole(nextRole);
+    setSearch("");
+    setQuery("");
+    setPage(1);
+    requestAnimationFrame(() =>
+      accountsSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      }),
+    );
+  }
+
   const maxPage = Math.max(1, Math.ceil(total / 20));
 
   return (
@@ -553,19 +608,40 @@ export default function AdminPanel({ me }) {
             solicitações com registro de auditoria.
           </p>
         </div>
-        <span className="admin-role-badge">Administrador</span>
+        <div className="admin-header__actions">
+          <span className="admin-role-badge">Administrador</span>
+          <button
+            type="button"
+            className="admin-button admin-button--quiet"
+            onClick={onLogout}
+          >
+            Sair da conta
+          </button>
+        </div>
       </header>
 
       {metrics && (
         <section className="admin-metrics" aria-label="Resumo da plataforma">
-          <article>
+          <button
+            type="button"
+            className="admin-metric-card"
+            onClick={() => openApprovedAccounts("STARTUP")}
+            aria-label={`Ver ${metrics.startups} startups ativas`}
+          >
             <span>Startups ativas</span>
             <strong>{metrics.startups}</strong>
-          </article>
-          <article>
+            <small>Ver perfis →</small>
+          </button>
+          <button
+            type="button"
+            className="admin-metric-card"
+            onClick={() => openApprovedAccounts("PROFESSIONAL")}
+            aria-label={`Ver ${metrics.investors} perfis de investidores e mentores`}
+          >
             <span>Investidores e mentores</span>
             <strong>{metrics.investors}</strong>
-          </article>
+            <small>Ver perfis →</small>
+          </button>
           <article>
             <span>Conexões realizadas</span>
             <strong>{metrics.matches}</strong>
@@ -609,7 +685,7 @@ export default function AdminPanel({ me }) {
         </p>
       )}
 
-      <section className="admin-content">
+      <section className="admin-content" ref={accountsSectionRef}>
         {tab === "accounts" && (
           <>
             <div className="admin-section-heading">
@@ -711,20 +787,122 @@ export default function AdminPanel({ me }) {
                       </div>
                       <details className="admin-profile-preview">
                         <summary>Ver apresentação do perfil</summary>
-                        <p>
-                          {account.startup?.description ||
-                            account.investor?.bio}
-                        </p>
-                        <p>
-                          {(
-                            account.startup?.sectors ||
-                            account.investor?.interests ||
-                            []
-                          ).join(", ")}
-                          {" · "}
-                          {account.startup?.stage ||
-                            account.investor?.stages?.join(", ")}
-                        </p>
+                        {account.startup ? (
+                          <>
+                            <p>
+                              {account.startup.description ||
+                                "Sem apresentação cadastrada."}
+                            </p>
+                            <dl className="admin-profile-preview__grid">
+                              <div>
+                                <dt>Localização</dt>
+                                <dd>
+                                  {[account.startup.city, account.startup.state]
+                                    .filter(Boolean)
+                                    .join(" / ") || "Não informada"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Setores</dt>
+                                <dd>
+                                  {account.startup.sectors?.join(", ") ||
+                                    "Não informados"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Estágio</dt>
+                                <dd>{account.startup.stage || "Não informado"}</dd>
+                              </div>
+                              <div>
+                                <dt>Captação</dt>
+                                <dd>
+                                  {account.startup.fundingRange || "Não informada"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Necessidades</dt>
+                                <dd>
+                                  {account.startup.needs?.join(", ") ||
+                                    "Não informadas"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Materiais públicos</dt>
+                                <dd>
+                                  {account.startup.materialsPublic ? "Sim" : "Não"}
+                                </dd>
+                              </div>
+                              {account.startup.website && (
+                                <div>
+                                  <dt>Site</dt>
+                                  <dd>{account.startup.website}</dd>
+                                </div>
+                              )}
+                            </dl>
+                          </>
+                        ) : account.investor ? (
+                          <>
+                            <p>
+                              {account.investor.bio ||
+                                "Sem apresentação cadastrada."}
+                            </p>
+                            <dl className="admin-profile-preview__grid">
+                              <div>
+                                <dt>Localização</dt>
+                                <dd>
+                                  {[account.investor.city, account.investor.state]
+                                    .filter(Boolean)
+                                    .join(" / ") || "Não informada"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Empresa</dt>
+                                <dd>{account.investor.company || "Não informada"}</dd>
+                              </div>
+                              <div>
+                                <dt>Atuação</dt>
+                                <dd>{account.investor.type || "Não informada"}</dd>
+                              </div>
+                              <div>
+                                <dt>Interesses</dt>
+                                <dd>
+                                  {account.investor.interests?.join(", ") ||
+                                    "Não informados"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Estágios</dt>
+                                <dd>
+                                  {account.investor.stages?.join(", ") ||
+                                    "Não informados"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Ticket</dt>
+                                <dd>
+                                  {account.investor.ticketRange || "Não informado"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Especialidades</dt>
+                                <dd>
+                                  {account.investor.specialties?.join(", ") ||
+                                    "Não informadas"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Disponibilidade</dt>
+                                <dd>
+                                  {account.investor.availability
+                                    ? `${account.investor.availability} h/mês`
+                                    : "Não informada"}
+                                </dd>
+                              </div>
+                            </dl>
+                          </>
+                        ) : (
+                          <p>Esta conta ainda não possui um perfil associado.</p>
+                        )}
                       </details>
                       <div className="admin-account-actions">
                         <button
@@ -806,6 +984,63 @@ export default function AdminPanel({ me }) {
                                 : "Restaurar acesso"}
                             </button>
                           </form>
+                        )}
+                        {account.active &&
+                          account.id !== me?.id &&
+                          account.role !== "ADMIN" && (
+                          <details className="admin-advanced-actions">
+                            <summary>Ações administrativas</summary>
+                            <p>
+                              Registre uma justificativa para cada alteração. A
+                              promoção troca a função atual por Administrador.
+                            </p>
+                            <div className="admin-advanced-actions__grid">
+                              <form
+                                className="admin-access-form"
+                                onSubmit={(e) => promoteAccount(e, account)}
+                              >
+                                <label>
+                                  Motivo da promoção
+                                  <textarea
+                                    name="reason"
+                                    minLength={10}
+                                    maxLength={1000}
+                                    required
+                                    placeholder="Descreva por que esta conta deve administrar a plataforma."
+                                  />
+                                </label>
+                                <button className="admin-button" disabled={busy}>
+                                  {busy ? "Salvando..." : "Promover a administrador"}
+                                </button>
+                              </form>
+                              <form
+                                className="admin-access-form"
+                                onSubmit={(e) => archiveProfile(e, account)}
+                              >
+                                <label>
+                                  Motivo do arquivamento
+                                  <textarea
+                                    name="reason"
+                                    minLength={10}
+                                    maxLength={1000}
+                                    required
+                                    placeholder="Explique por que o perfil deve ser arquivado."
+                                  />
+                                </label>
+                                <button
+                                  className="admin-button admin-button--danger"
+                                  disabled={busy}
+                                >
+                                  {busy ? "Salvando..." : "Arquivar conta e perfil"}
+                                </button>
+                              </form>
+                            </div>
+                            <small>
+                              O arquivamento oculta o perfil e bloqueia o acesso.
+                              Os dados são mantidos e o acesso pode ser restaurado
+                              pela lista de contas suspensas.
+                            </small>
+                          </details>
                         )}
                       </div>
                     </article>

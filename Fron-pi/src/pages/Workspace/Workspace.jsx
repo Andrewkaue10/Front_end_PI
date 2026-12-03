@@ -5,7 +5,7 @@ import AdminPanel from "../Admin/AdminPanel";
 import ProBadge from "../../components/ProBadge";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { api, token } from "../../lib/api";
+import { api, clearSession, token } from "../../lib/api";
 import "./Workspace.css";
 const states = {
   PENDING: "Aguardando análise/resposta",
@@ -69,6 +69,14 @@ export default function Workspace() {
     // oxlint-disable-next-line react/set-state-in-effect
     load().catch((e) => setError(e.message));
   }, [load, navigate]);
+  async function logout() {
+    try {
+      await api("/auth/logout", { method: "POST" });
+    } finally {
+      clearSession();
+      navigate("/login", { replace: true });
+    }
+  }
   useEffect(() => {
     if (me?.role !== "ADMIN" && id && ["startups", "investors"].includes(kind))
       api(`/${kind}/${id}`)
@@ -131,7 +139,8 @@ export default function Workspace() {
     );
   }
   const own = me?.startup || me?.investor;
-  if (me?.role === "ADMIN") return <AdminPanel me={me} />;
+  if (me?.role === "ADMIN")
+    return <AdminPanel me={me} onLogout={logout} />;
   const Shell = me && me.role !== "ADMIN" ? AreaShell : Fragment;
   return (
     <Shell>

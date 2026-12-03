@@ -69,12 +69,20 @@ admin.get("/accounts", async (req, res) => {
       status: z
         .enum(["PENDING", "APPROVED", "REJECTED", "BANNED", "ALL"])
         .default("PENDING"),
-      role: z.enum(accountRoles).or(z.literal("ALL")).default("ALL"),
+      role: z
+        .enum([...accountRoles, "PROFESSIONAL"])
+        .or(z.literal("ALL"))
+        .default("ALL"),
     })
     .parse(req.query);
   const where: Prisma.UserWhereInput = {
     isDemo: false,
-    role: filters.role === "ALL" ? { in: [...accountRoles] } : filters.role,
+    role:
+      filters.role === "ALL"
+        ? { in: [...accountRoles] }
+        : filters.role === "PROFESSIONAL"
+          ? { in: ["INVESTOR", "MENTOR", "BOTH"] }
+          : filters.role,
   };
   const conditions: Prisma.UserWhereInput[] = [];
   if (filters.status === "BANNED") where.active = false;
@@ -253,6 +261,42 @@ admin.patch("/accounts/:id/access", async (req, res) => {
   res.json({ message: active ? "Acesso restaurado." : "Conta suspensa." });
 });
 
+admin.patch("/accounts/:id/archive", async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const { reason } = z
+    .object({ reason: z.string().trim().min(10).max(1000) })
+    .strict()
+    .parse(req.body);
+
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id } });
+    if (!user || user.isDemo || user.role === "ADMIN")
+      throw new HttpError(404, "Perfil não encontrado.");
+    if (user.id === req.user!.userId)
+      throw new HttpError(403, "Não é permitido arquivar o próprio perfil.");
+    if (!user.active)
+      throw new HttpError(409, "Este perfil já está arquivado ou suspenso.");
+
+    await tx.user.update({
+      where: { id },
+      data: { active: false, tokenVersion: { increment: 1 } },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: req.user!.userId,
+        action: "profile.archived",
+        targetId: id,
+        reason,
+      },
+    });
+  });
+
+  res.json({
+    message:
+      "Perfil arquivado, oculto da área pública e reversível pela restauração do acesso.",
+  });
+});
+
 admin.patch("/accounts/:id", async (req, res) => {
   const id = uuid.parse(req.params.id);
   const value = z
@@ -377,6 +421,73 @@ admin.patch("/accounts/:id", async (req, res) => {
     });
   });
   res.json({ message: "Dados da conta atualizados." });
+});
+
+admin.patch("/accounts/:id/admin", async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const { reason } = z
+    .object({ reason: z.string().trim().min(10).max(1000) })
+    .strict()
+    .parse(req.body);
+
+  await db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id },
+      include: { startup: true, investor: true },
+    });
+    if (!user || user.isDemo || user.role === "ADMIN")
+      throw new HttpError(404, "Conta não encontrada.");
+    if (user.id === req.user!.userId)
+      throw new HttpError(403, "Não é permitido alterar a própria função.");
+    if (!user.active)
+      throw new HttpError(409, "Restaure o acesso da conta antes da promoção.");
+
+    await tx.user.update({
+      where: { id },
+      data: {
+        role: "ADMIN",
+        approvalStatus: "APPROVED",
+        tokenVersion: { increment: 1 },
+      },
+    });
+
+    const archivedReason =
+      "Perfil arquivado após a promoção da conta para administrador.";
+    const profile = user.startup || user.investor;
+    if (user.startup)
+      await tx.startup.update({
+        where: { ownerId: id },
+        data: { status: "REJECTED", moderationReason: archivedReason },
+      });
+    else if (user.investor)
+      await tx.investor.update({
+        where: { ownerId: id },
+        data: { status: "REJECTED", moderationReason: archivedReason },
+      });
+
+    await tx.auditLog.create({
+      data: {
+        actorId: req.user!.userId,
+        action: "account.admin_promoted",
+        targetId: id,
+        reason,
+      },
+    });
+    if (profile)
+      await tx.auditLog.create({
+        data: {
+          actorId: req.user!.userId,
+          action: "profile.archived_on_admin_promotion",
+          targetId: profile.id,
+          reason: archivedReason,
+        },
+      });
+  });
+
+  res.json({
+    message:
+      "Conta promovida a administrador. A pessoa precisa entrar novamente.",
+  });
 });
 
 admin.get("/deletions", async (req, res) => {
