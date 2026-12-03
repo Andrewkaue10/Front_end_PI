@@ -13,7 +13,7 @@ import {
 } from "../ai/core";
 export const alia = Router();
 const limit = 5;
-alia.use(async (req, _res, next) => {
+alia.use("/alia", async (req, _res, next) => {
   const subscription = await db.subscription.findUnique({
     where: { userId: req.user!.userId },
     select: { planCode: true, status: true },
